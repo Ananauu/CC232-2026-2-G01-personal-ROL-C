@@ -3,7 +3,7 @@
 ## Información general
 - **Curso:** CC232 - Algoritmos y Estructuras de Datos
 - **Grupo:** G01
-- **Rol:** C — Planner, fronteras y verificación de costos
+- **Rol:** C - Planner, fronteras y verificación de costos
 - **Módulos:** `ActionHistory` (S02), `PlanFrontier` (S07), `PlanCosts` (S10), `Planner` (S13)
 - **Extensión CS166:** Pairing Heaps vs. Binary Heap
 - **Integrante:** *Rydell Jonel Mosquera Huayhua*
@@ -24,12 +24,12 @@ Desarrollo individual correspondiente al **Rol C** del proyecto final de CC232. 
 - Git / GitHub
 
 ## Estructura del repositorio
-- `src/` — Código fuente del módulo (`S02, S07, S10, S13` y extensión CS166).
-- `tests/` — Pruebas unitarias y de borde.
-- `docs/research/C.md` — Investigación y plan de pruebas de CS166 (Pairing Heaps).
-- `docs/evidencia/C.md` — Evidencias de las semanas asignadas y trazabilidad Git.
-- `CONTRIBUTIONS.md` — Registro de contribuciones individuales.
-- `DECLARACIONES.md` — Declaración de originalidad y uso de IA.
+- `src/` - Código fuente del módulo (`S02, S07, S10, S13` y extensión CS166).
+- `tests/` - Pruebas unitarias y de borde.
+- `docs/research/C.md` - Investigación y plan de pruebas de CS166 (Pairing Heaps).
+- `docs/evidencia/C.md` - Evidencias de las semanas asignadas y trazabilidad Git.
+- `CONTRIBUTIONS.md` - Registro de contribuciones individuales.
+- `DECLARACIONES.md` - Declaración de originalidad y uso de IA.
 
 ## Compilación y ejecución
 
