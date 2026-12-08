@@ -5,3 +5,13 @@
 - Redacté el protocolo inicial en `experiments/protocol.md` (preguntas, hipótesis, variables, semillas y criterios).
 - Confirmé **Pairing Heaps** como extensión CS166 frente a `Binary Heap` en `docs/research/C.md`, junto con las referencias base y el plan de pruebas para `S02`, `S07`, `S10`, `S13` + el caso de empates y obsoletos.
 - Las corridas y mediciones reales quedan pendientes para H2/H3 cuando ya esté implementado el código.
+
+## Evidencia H2 - Módulos Implementados (Rol C)
+
+| Semana / Extensión | Concepto | Operación real | Código (`src/` y `tests/`) | Comando de prueba | Traza / Predicción breve |
+|---|---|---|---|---|---|
+| **S02** | `SLList` y `DLList` con centinela `dummy` | `removeCheckpoint` | `ActionHistory.java`, `RolCTests.java` | `bash test.sh --case S02` | Retirar único elemento y nodo intermedio `C` mantiene el mismo orden y cardinalidad en ambas listas. |
+| **S07** | Min-Heap binario en arreglo propio | `popCandidate`, `heapifyFrom` | `PlanFrontier.java`, `RolCTests.java` | `bash test.sh --case S07` | `heapifyFrom` e inserciones sucesivas con mejora tardía extraen en idéntico orden determinista. |
+| **S10** | `Map` como fuente de verdad y `Set` hash/ordenado | `recordBest` | `PlanCosts.java`, `RolCTests.java` | `bash test.sh --case S10` | Un costo peor (`25`) no sobrescribe `20`; una mejora (`12`) sí actualiza y conserva frecuencia `3`. |
+| **S13** | Integración frontera + fuente de verdad + verificador | `publishPlan`, `verifyPlanCost` | `Planner.java`, `RolCTests.java` | `bash test.sh --case S13` | El atajo de costo `3` vuelve obsoleto al candidato de costo `5`; el verificador valida suma `7`. |
+| **CS166** | Pairing Heap (*two-pass pairing* iterativo) | `add`, `peek`, `poll` | `PairingHeapFrontier.java`, `RolCTests.java` | `bash test.sh --case CS166` | Binary Heap y Pairing Heap obtienen el mismo costo (`7`), expansiones y descartes obsoletos. |

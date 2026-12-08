@@ -32,15 +32,12 @@ Desarrollo individual correspondiente al **Rol C** del proyecto final de CC232. 
 - `DECLARACIONES.md` - Declaración de originalidad y uso de IA.
 
 ## Compilación y ejecución
-
 ```bash
-chmod +x run.sh test.sh
-./run.sh
-./test.sh
+bash run.sh
+bash test.sh
 ```
 
 ## Entregables
-
 | Archivo | Descripción |
 | :--- | :--- |
 | `README.md` | Descripción y alcance del Rol C |
