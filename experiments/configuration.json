@@ -1,0 +1,18 @@
+{
+  "project": "CC232-2026-2-G01-RolC",
+  "principal_campaign": {
+    "variants": ["LinearFrontier", "BinaryHeapFrontier"],
+    "sizes": [32, 128, 512],
+    "regimes": ["normal", "estructurado", "adversarial"],
+    "repetitions_deterministic": 1
+  },
+  "cs166_campaign": {
+    "variants": ["BinaryHeapFrontier", "PairingHeapFrontier"],
+    "configurations": [
+      { "size": 32, "regime": "normal" },
+      { "size": 128, "regime": "estructurado" },
+      { "size": 512, "regime": "adversarial" }
+    ],
+    "repetitions_deterministic": 1
+  }
+}

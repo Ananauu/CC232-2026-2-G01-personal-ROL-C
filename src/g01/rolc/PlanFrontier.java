@@ -1,4 +1,4 @@
-﻿package g01.rolc;
+package g01.rolc;
 
 import java.util.Arrays;
 import java.util.NoSuchElementException;
@@ -57,7 +57,7 @@ public final class PlanFrontier implements FrontierQueue {
 
         public FrontierEntry popCandidate() {
         if (n == 0) {
-            throw new NoSuchElementException("La frontera estÃ¡ vacÃ­a.");
+            throw new NoSuchElementException("La frontera esta vacia.");
         }
         FrontierEntry min = a[0];
         n--;

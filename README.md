@@ -1,48 +1,23 @@
-# CC232 - Proyecto G01 - Rol C: Planner y Fronteras
+# CC232-2026-2-G01-personal-C
 
-## Información general
-- **Curso:** CC232 - Algoritmos y Estructuras de Datos
-- **Grupo:** G01
-- **Rol:** C - Planner, fronteras y verificación de costos
-- **Módulos:** `ActionHistory` (S02), `PlanFrontier` (S07), `PlanCosts` (S10), `Planner` (S13)
-- **Extensión CS166:** Pairing Heaps vs. Binary Heap
-- **Integrante:** *Rydell Jonel Mosquera Huayhua*
+## Rol asignado
+- **Grupo:** G01 - *Motor de planificación para agentes en un mundo discreto*
+- **Rol:** C — Fronteras, protocolo experimental e investigación CS166
+- **Semanas coordinadas:** `S02` (`ActionHistory`), `S07` (`PlanFrontier`), `S10` (`PlanCosts`), `S13` (`Planner`)
+- **Extensión CS166:** Pairing Heaps (comparado frente al baseline Binary Heap)
 
-## Descripción
-Desarrollo individual correspondiente al **Rol C** del proyecto final de CC232. El módulo se encarga del historial de acciones, la gestión de la frontera de búsqueda con manejo de entradas obsoletas, el registro de costos como fuente de verdad y la confirmación del plan óptimo, incluyendo la comparación entre **Binary Heap** y **Pairing Heaps** (CS166).
+## Rutas de entregables
+- Protocolo experimental (H1): [`experiments/protocol.md`](experiments/protocol.md)
+- Evidencia de 13 semanas: [`docs/evidencia/C.md`](docs/evidencia/C.md)
+- Ficha de investigación CS166 y plan de pruebas: [`docs/research/C.md`](docs/research/C.md)
+- Registro de aportes: [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md)
+- Declaraciones: [`DECLARACIONES.md`](DECLARACIONES.md)
+- Resultados H3: `results/raw/principal.csv`, `results/raw/cs166.csv`, `results/raw/microbenchmarks.csv`
 
-## Alcance del Rol C
-- **S02 (`ActionHistory`):** historial de acciones y deshacer/rehacer determinista.
-- **S07 (`PlanFrontier`):** frontera con min-heap binario, desempate total, `heapify` y control de candidatos obsoletos.
-- **S10 (`PlanCosts`):** registro de costos y verificador de costo óptimo del plan.
-- **S13 (`Planner`):** confirmación del plan con registro de costos como fuente de verdad y frontera derivada.
-- **CS166:** diseño, implementación y comparación de **Pairing Heaps** frente a **Binary Heap** bajo cargas normales, estructuradas y adversariales.
-- Pruebas unitarias, casos límite e integración con los módulos de los roles A y B.
-
-## Tecnologías y herramientas
-- Java 17
-- Git / GitHub
-
-## Estructura del repositorio
-- `src/` - Código fuente del módulo (`S02, S07, S10, S13` y extensión CS166).
-- `tests/` - Pruebas unitarias y de borde.
-- `docs/research/C.md` - Investigación y plan de pruebas de CS166 (Pairing Heaps).
-- `docs/evidencia/C.md` - Evidencias de las semanas asignadas y trazabilidad Git.
-- `CONTRIBUTIONS.md` - Registro de contribuciones individuales.
-- `DECLARACIONES.md` - Declaración de originalidad y uso de IA.
-
-## Compilación y ejecución
+## Ejecución rápida (Java 17 + Git Bash)
 ```bash
 bash run.sh
 bash test.sh
+bash test.sh --case EDGE
+bash benchmark.sh
 ```
-
-## Entregables
-| Archivo | Descripción |
-| :--- | :--- |
-| `README.md` | Descripción y alcance del Rol C |
-| `CONTRIBUTIONS.md` | Registro de contribuciones |
-| `DECLARACIONES.md` | Declaraciones individuales |
-| `docs/research/C.md` | Investigación CS166 (Pairing Heaps) |
-| `docs/evidencia/C.md` | Evidencia de módulos y trazabilidad Git |
-| `run.sh` / `test.sh` | Compilación y ejecución de pruebas |

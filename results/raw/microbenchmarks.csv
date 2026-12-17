@@ -1,0 +1,5 @@
+benchmark,n,comparisons,time_us
+heapifyFrom_On,4096,8168,63
+incrementalAdd_Onlogn,4096,40974,170
+HashSet_add_contains,4096,0,346
+TreeSet_add_contains,4096,0,1607

@@ -24,6 +24,16 @@ Declaro que los aportes atribuidos a mi persona corresponden a mi trabajo; he id
     - Parte afectada: `src/g01/rolc/` (`State.java`, `Transition.java`, `PairingHeapFrontier.java`) y `tests/g01/rolc/RolCTests.java`.
     - Verificación realizada: Compilación local con `javac --release 17` y ejecución de `bash test.sh` (`PASS: ALL`).
 
+### H3
+- **¿Se utilizó IA?:** Sí
+- **Detalle (si aplica):**
+    - Herramienta: Antigravity - Gemini 4 Neon
+    - Fecha: 17/12/2026
+    - Propósito: Ampliación de benchmarks H3 (tamaños 2048/4096, `time_us`, `heapifyFrom` O(n) vs inserción O(n log n), `HashSet` vs `TreeSet`), pruebas de casos borde (`EDGE`)
+    - Consulta o resumen: Generación de microbenchmarks y casos borde sobre `Planner`, `PlanFrontier` y `PairingHeapFrontier`.
+    - Parte afectada: `src/g01/rolc/BenchmarkRunner.java`, `tests/g01/rolc/RolCTests.java`, `results/raw/*.csv`.
+    - Verificación realizada: Compilación con `javac --release 17 -encoding UTF-8`, ejecución de `RolCTests` (`PASS: ALL`) y `BenchmarkRunner` (`BENCHMARK_OK`).
+
 ## Material de clase adaptado
 Se adaptaron estructuras y patrones vistos en el curso:
 - `semana02_listas`: diseño de `SLList` (`head`/`tail`) y `DLList` (centinela `dummy`) adaptado en `ActionHistory.java`.

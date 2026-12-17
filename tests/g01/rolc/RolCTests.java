@@ -20,12 +20,14 @@ public final class RolCTests {
             case "S10" -> testS10();
             case "S13" -> testS13();
             case "CS166" -> testCS166();
+            case "EDGE" -> testEdgeCases();
             case "ALL" -> {
                 testS02();
                 testS07();
                 testS10();
                 testS13();
                 testCS166();
+                testEdgeCases();
             }
             default -> throw new IllegalArgumentException("Caso desconocido: " + selected);
         }
@@ -44,8 +46,8 @@ public final class RolCTests {
 
         sl.addLast("cp1");
         dl.addLast("cp1");
-        assertTrue("cp1".equals(sl.removeCheckpoint(0)), "SLList debe retirar único elemento");
-        assertTrue("cp1".equals(dl.removeCheckpoint(0)), "DLList debe retirar único elemento");
+        assertTrue("cp1".equals(sl.removeCheckpoint(0)), "SLList debe retirar unico elemento");
+        assertTrue("cp1".equals(dl.removeCheckpoint(0)), "DLList debe retirar unico elemento");
         sl.verifyInvariants();
         dl.verifyInvariants();
 
@@ -53,7 +55,7 @@ public final class RolCTests {
             sl.addLast(cp);
             dl.addLast(cp);
         }
-        ActionHistory.DLList.Node mid = dl.getNode(2); // "C"
+        ActionHistory.DLList.Node mid = dl.getNode(2);
         assertTrue("C".equals(sl.removeCheckpoint(2)), "SLList debe retirar intermedio C");
         assertTrue("C".equals(dl.removeCheckpoint(mid)), "DLList debe retirar nodo conocido C en O(1)");
         assertTrue(sl.toList().equals(dl.toList()), "SLList y DLList deben conservar el mismo orden");
@@ -95,7 +97,7 @@ public final class RolCTests {
         PlanCosts costs = new PlanCosts();
         State s = new State("N1", 1);
 
-        assertTrue(costs.recordBest(s, 20), "Primera inserción debe registrar");
+        assertTrue(costs.recordBest(s, 20), "Primera insercion debe registrar");
         assertTrue(!costs.recordBest(s, 25), "Costo peor no debe actualizar");
         assertTrue(costs.recordBest(s, 12), "Costo mejor debe actualizar");
         assertTrue(costs.getBestCost(s) == 12, "Mejor costo debe ser 12");
@@ -121,7 +123,7 @@ public final class RolCTests {
 
         Planner planner = new Planner();
         PlanResult binaryRes = planner.publishPlan(start, goal, adj, new PlanFrontier());
-        assertTrue(binaryRes.reachable && binaryRes.totalCost == 7, "Costo óptimo debe ser 7");
+        assertTrue(binaryRes.reachable && binaryRes.totalCost == 7, "Costo optimo debe ser 7");
         assertTrue(binaryRes.discardedObsolete >= 1, "Debe descartar al menos 1 entrada obsoleta");
         System.out.println("[S13] OK");
     }
@@ -146,9 +148,48 @@ public final class RolCTests {
         PlanResult pair = planner.publishPlan(start, goal, adj, new PairingHeapFrontier());
 
         assertTrue(bin.reachable && pair.reachable, "Ambos heaps deben alcanzar la meta");
-        assertTrue(bin.totalCost == pair.totalCost && bin.totalCost == 7, "Costo óptimo idéntico (7)");
-        assertTrue(bin.expandedNodes == pair.expandedNodes, "Mismo número de expansiones");
+        assertTrue(bin.totalCost == pair.totalCost && bin.totalCost == 7, "Costo optimo identico (7)");
+        assertTrue(bin.expandedNodes == pair.expandedNodes, "Mismo numero de expansiones");
         assertTrue(bin.discardedObsolete == pair.discardedObsolete, "Mismo descarte de obsoletos");
         System.out.println("[CS166] OK (Binary cmp=" + bin.comparisons + ", Pairing cmp=" + pair.comparisons + ")");
+    }
+
+    private static void testEdgeCases() {
+        Planner planner = new Planner();
+
+        State s0 = new State("S0", 0);
+        State s1 = new State("S1", 0);
+        State isolatedGoal = new State("G_ISO", 0);
+        Map<State, List<Transition>> adjUnreachable = new HashMap<>();
+        adjUnreachable.put(s0, List.of(new Transition("u1", s0, s1, "STEP", 2, 0)));
+        PlanResult unreach = planner.publishPlan(s0, isolatedGoal, adjUnreachable, new PairingHeapFrontier());
+        assertTrue(!unreach.reachable, "Meta aislada no debe ser alcanzable");
+
+        PlanResult trivial = planner.publishPlan(s0, s0, Map.of(), new PlanFrontier());
+        assertTrue(trivial.reachable && trivial.totalCost == 0 && trivial.steps.isEmpty(),
+                "Inicio igual a meta debe tener costo 0 y 0 pasos");
+
+        State a = new State("A", 0);
+        State b = new State("B", 0);
+        State g = new State("G", 0);
+        Map<State, List<Transition>> adjTie = new HashMap<>();
+        adjTie.put(s0, List.of(
+                new Transition("tB", s0, b, "VIA_B", 3, 0),
+                new Transition("tA", s0, a, "VIA_A", 3, 0)));
+        adjTie.put(a, List.of(new Transition("tAG", a, g, "TO_G", 2, 0)));
+        adjTie.put(b, List.of(new Transition("tBG", b, g, "TO_G", 2, 0)));
+        PlanResult tieBin = planner.publishPlan(s0, g, adjTie, new PlanFrontier());
+        PlanResult tiePair = planner.publishPlan(s0, g, adjTie, new PairingHeapFrontier());
+        assertTrue(tieBin.totalCost == 5 && tiePair.totalCost == 5, "Empate debe resolver costo 5");
+
+        Map<State, List<Transition>> adjCycle = new HashMap<>();
+        adjCycle.put(s0, List.of(new Transition("c1", s0, s1, "FORWARD", 2, 0)));
+        adjCycle.put(s1, List.of(
+                new Transition("c2", s1, s0, "BACK", 1, 0),
+                new Transition("c3", s1, g, "EXIT", 4, 0)));
+        PlanResult cycleRes = planner.publishPlan(s0, g, adjCycle, new PairingHeapFrontier());
+        assertTrue(cycleRes.reachable && cycleRes.totalCost == 6, "Ciclo positivo debe terminar con costo 6");
+
+        System.out.println("[EDGE] OK");
     }
 }

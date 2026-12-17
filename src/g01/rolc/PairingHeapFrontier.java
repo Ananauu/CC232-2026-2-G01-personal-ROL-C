@@ -1,4 +1,4 @@
-﻿package g01.rolc;
+package g01.rolc;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +38,7 @@ public final class PairingHeapFrontier implements FrontierQueue {
     @Override
     public FrontierEntry poll() {
         if (root == null) {
-            throw new NoSuchElementException("El Pairing Heap estÃ¡ vacÃ­o.");
+            throw new NoSuchElementException("El Pairing Heap esta vacio.");
         }
         FrontierEntry min = root.entry;
         root = combineSiblings(root.child);

@@ -1,4 +1,4 @@
-﻿package g01.rolc;
+package g01.rolc;
 
 public interface FrontierQueue {
     void add(FrontierEntry entry);

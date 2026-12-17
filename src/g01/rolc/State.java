@@ -1,4 +1,4 @@
-﻿package g01.rolc;
+package g01.rolc;
 
 import java.util.Objects;
 
@@ -13,7 +13,7 @@ public final class State implements Comparable<State> {
 
     public State(String position, int inventory, long proposalId) {
         if (position == null || position.isBlank()) {
-            throw new IllegalArgumentException("La posiciÃ³n del estado no puede ser vacÃ­a.");
+            throw new IllegalArgumentException("La posicion del estado no puede ser vacia.");
         }
         if (inventory < 0) {
             throw new IllegalArgumentException("El inventario no puede ser negativo.");
@@ -23,7 +23,7 @@ public final class State implements Comparable<State> {
         this.proposalId = proposalId;
     }
 
-        public String key() {
+    public String key() {
         return position + "|inv=" + inventory;
     }
 
@@ -42,8 +42,10 @@ public final class State implements Comparable<State> {
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof State other)) return false;
+        if (this == obj)
+            return true;
+        if (!(obj instanceof State other))
+            return false;
         return this.inventory == other.inventory && this.position.equals(other.position);
     }
 

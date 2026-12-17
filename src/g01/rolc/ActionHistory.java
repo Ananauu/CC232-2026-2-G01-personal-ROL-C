@@ -1,4 +1,4 @@
-﻿package g01.rolc;
+package g01.rolc;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +42,7 @@ public final class ActionHistory {
 
                 public String removeCheckpoint(int index) {
             if (index < 0 || index >= n) {
-                throw new IndexOutOfBoundsException("Ãndice fuera de rango: " + index);
+                throw new IndexOutOfBoundsException("Indice fuera de rango: " + index);
             }
             String removed;
             if (index == 0) {
@@ -80,7 +80,7 @@ public final class ActionHistory {
                 public void verifyInvariants() {
             if (n == 0) {
                 if (head != null || tail != null) {
-                    throw new IllegalStateException("SLList vacÃ­a con head o tail no nulos.");
+                    throw new IllegalStateException("SLList vacia con head o tail no nulos.");
                 }
                 return;
             }
@@ -140,7 +140,7 @@ public final class ActionHistory {
 
         public Node getNode(int index) {
             if (index < 0 || index >= n) {
-                throw new IndexOutOfBoundsException("Ãndice fuera de rango: " + index);
+                throw new IndexOutOfBoundsException("Indice fuera de rango: " + index);
             }
             Node p;
             if (index < n / 2) {
@@ -159,7 +159,7 @@ public final class ActionHistory {
 
                 public String removeCheckpoint(Node target) {
             if (target == null || target == dummy || n == 0) {
-                throw new NoSuchElementException("Nodo invÃ¡lido para retirar.");
+                throw new NoSuchElementException("Nodo invalido para retirar.");
             }
             target.prev.next = target.next;
             target.next.prev = target.prev;

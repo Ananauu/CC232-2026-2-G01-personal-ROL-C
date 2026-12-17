@@ -1,4 +1,4 @@
-﻿package g01.rolc;
+package g01.rolc;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -99,7 +99,7 @@ public final class Planner {
         long sum = 0L;
         for (Transition step : plan) {
             if (!step.isApplicable(cur)) {
-                throw new IllegalStateException("TransiciÃ³n invÃ¡lida en verificaciÃ³n: " + step.id);
+                throw new IllegalStateException("Transicion invalida en verificacion: " + step.id);
             }
             sum = Math.addExact(sum, step.cost);
             cur = step.to;

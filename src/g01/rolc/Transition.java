@@ -1,4 +1,4 @@
-﻿package g01.rolc;
+package g01.rolc;
 
 public final class Transition {
     public final String id;
@@ -13,7 +13,7 @@ public final class Transition {
             throw new IllegalArgumentException("Los estados origen y destino son obligatorios.");
         }
         if (cost <= 0) {
-            throw new IllegalArgumentException("El costo de una transiciÃ³n debe ser entero positivo.");
+            throw new IllegalArgumentException("El costo de una transicion debe ser entero positivo.");
         }
         this.id = (id == null) ? "" : id;
         this.from = from;
