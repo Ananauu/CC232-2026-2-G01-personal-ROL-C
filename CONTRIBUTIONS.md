@@ -12,5 +12,5 @@
 | 2026-12-07 | Frontera Pairing Heap CS166 (`PairingHeapFrontier.java`) | `bash test.sh --case CS166` | 8eaa93b | 17562e4 |
 | 2026-12-07 | Registro de costos S10 (`PlanCosts.java`) | `bash test.sh --case S10` | 8eaa93b | 17562e4 |
 | 2026-12-07 | Planificador y verificador S13 (`Planner.java`, `run.sh`, `test.sh`) | `bash test.sh --case S13` | 8eaa93b | 17562e4 |
-| 2026-12-17 | Benchmarks H3 y microbenchmarks (`BenchmarkRunner.java`, `LinearFrontier.java`, `benchmark.sh`, `results/raw/*.csv`) | `bash benchmark.sh` | pendiente | pendiente |
-| 2026-12-17 | Casos borde H3 (`RolCTests.java`) | `bash test.sh --case EDGE` | pendiente | pendiente |
+| 2026-12-17 | Benchmarks H3 y microbenchmarks (`BenchmarkRunner.java`, `LinearFrontier.java`, `benchmark.sh`, `results/raw/*.csv`) | `bash benchmark.sh` | df33ade | pendiente |
+| 2026-12-17 | Casos borde H3 (`RolCTests.java`) | `bash test.sh --case EDGE` | df33ade | pendiente |
