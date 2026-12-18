@@ -18,4 +18,4 @@
 | 2026-12-17 | Benchmarks H3 y microbenchmarks (`BenchmarkRunner.java`, `LinearFrontier.java`, `benchmark.sh`, `results/raw/*.csv`) | `bash benchmark.sh` | `df33ade` | `a8093bf` |
 | 2026-12-17 | Casos borde H3 (`RolCTests.java`) | `bash test.sh --case EDGE` | `df33ade` | `a8093bf` |
 | 2026-12-18 | Aporte Rol C en `docs/Informe_Tecnico.md`, `docs/Matriz_CC232.md`, `experiments/README.md` y `results/README.md` | - | - | `68abd48`, `1ce4968` |
-| 2026-12-18 | Estructuras propias (`ChainedHashMap`, `AvlOrderedSet`), *two-pass* in-place, `PlannerDemo`, benchmarks con calentamiento/mediana/IQR y actualización completa de docs (`C.md`, `protocol.md`, `configuration.json`) | `bash test.sh` y `bash benchmark.sh` | 55de9fb | - |
+| 2026-12-18 | Estructuras propias (`ChainedHashMap`, `AvlOrderedSet`), *two-pass* in-place, `PlannerDemo`, benchmarks con calentamiento/mediana/IQR y actualización completa de docs (`C.md`, `protocol.md`, `configuration.json`) | `bash test.sh` y `bash benchmark.sh` | `55de9fb` | `bb904c1` |
