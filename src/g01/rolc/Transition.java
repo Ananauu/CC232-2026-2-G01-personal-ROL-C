@@ -1,5 +1,8 @@
 package g01.rolc;
 
+/*
+Transicion dirigida entre estados con costo positivo e inventario requerido no negativo.
+*/
 public final class Transition {
     public final String id;
     public final State from;
@@ -15,6 +18,9 @@ public final class Transition {
         if (cost <= 0) {
             throw new IllegalArgumentException("El costo de una transicion debe ser entero positivo.");
         }
+        if (requiredInventory < 0) {
+            throw new IllegalArgumentException("El inventario requerido no puede ser negativo.");
+        }
         this.id = (id == null) ? "" : id;
         this.from = from;
         this.to = to;
@@ -23,7 +29,10 @@ public final class Transition {
         this.requiredInventory = requiredInventory;
     }
 
+    /*
+    Comprueba si la transicion aplica desde current (mismo estado origen y llave suficiente).
+    */
     public boolean isApplicable(State current) {
-        return current.equals(from) && current.inventory >= requiredInventory;
+        return current != null && current.equals(from) && current.inventory >= requiredInventory;
     }
 }

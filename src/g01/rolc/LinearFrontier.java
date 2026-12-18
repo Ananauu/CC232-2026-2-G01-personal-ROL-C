@@ -1,50 +1,66 @@
 package g01.rolc;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
 import java.util.NoSuchElementException;
 
+/*
+Frontera lineal de referencia sobre arreglo propio para comparar contra el min-heap binario.
+*/
 public final class LinearFrontier implements FrontierQueue {
-    private final List<FrontierEntry> items = new ArrayList<>();
-    private long comparisons = 0L;
+    private FrontierEntry[] items;
+    private int n;
+    private long comparisons;
+
+    public LinearFrontier() {
+        this(16);
+    }
+
+    public LinearFrontier(int initialCapacity) {
+        this.items = new FrontierEntry[Math.max(4, initialCapacity)];
+        this.n = 0;
+        this.comparisons = 0L;
+    }
 
     @Override
     public void add(FrontierEntry entry) {
         if (entry == null) {
             throw new IllegalArgumentException("No se puede insertar una entrada nula.");
         }
-        items.add(entry);
+        if (n == items.length) {
+            items = Arrays.copyOf(items, items.length * 2);
+        }
+        items[n++] = entry;
     }
 
     @Override
     public FrontierEntry peek() {
-        if (items.isEmpty()) {
+        if (n == 0) {
             return null;
         }
-        return items.get(findMinIndex());
+        return items[findMinIndex()];
     }
 
     @Override
     public FrontierEntry poll() {
-        if (items.isEmpty()) {
-            throw new NoSuchElementException("La frontera lineal está vacía.");
+        if (n == 0) {
+            throw new NoSuchElementException("La frontera lineal esta vacia.");
         }
         int minIdx = findMinIndex();
-        int lastIdx = items.size() - 1;
-        FrontierEntry min = items.get(minIdx);
-        if (minIdx != lastIdx) {
-            items.set(minIdx, items.get(lastIdx));
+        FrontierEntry min = items[minIdx];
+        n--;
+        if (minIdx != n) {
+            items[minIdx] = items[n];
         }
-        items.remove(lastIdx);
+        items[n] = null;
         return min;
     }
 
     private int findMinIndex() {
         int bestIdx = 0;
-        FrontierEntry best = items.get(0);
-        for (int i = 1; i < items.size(); i++) {
+        FrontierEntry best = items[0];
+        for (int i = 1; i < n; i++) {
             comparisons++;
-            FrontierEntry cur = items.get(i);
+            FrontierEntry cur = items[i];
             if (cur.compareTo(best) < 0) {
                 best = cur;
                 bestIdx = i;
@@ -55,12 +71,12 @@ public final class LinearFrontier implements FrontierQueue {
 
     @Override
     public int size() {
-        return items.size();
+        return n;
     }
 
     @Override
     public boolean isEmpty() {
-        return items.isEmpty();
+        return n == 0;
     }
 
     @Override

@@ -3,6 +3,10 @@ package g01.rolc;
 import java.util.Arrays;
 import java.util.NoSuchElementException;
 
+/*
+Frontera Min-Heap binario sobre arreglo propio para S07 (adaptado de semana07_heap).
+   Invariante: 0 <= n <= a.length y cada padre es menor o igual que sus hijos segun FrontierEntry.compareTo.
+*/
 public final class PlanFrontier implements FrontierQueue {
     private FrontierEntry[] a;
     private int n;
@@ -19,7 +23,18 @@ public final class PlanFrontier implements FrontierQueue {
         this.comparisons = 0L;
     }
 
-        public static PlanFrontier heapifyFrom(FrontierEntry[] items) {
+    /*
+    Construye el heap en O(n) aplicando trickleDown desde el ultimo padre hasta la raiz.
+    */
+    public static PlanFrontier heapifyFrom(FrontierEntry[] items) {
+        if (items == null) {
+            throw new IllegalArgumentException("El arreglo de entrada para heapify no puede ser nulo.");
+        }
+        for (FrontierEntry item : items) {
+            if (item == null) {
+                throw new IllegalArgumentException("No se permiten entradas nulas en heapifyFrom.");
+            }
+        }
         PlanFrontier heap = new PlanFrontier(Math.max(4, items.length));
         System.arraycopy(items, 0, heap.a, 0, items.length);
         heap.n = items.length;
@@ -55,7 +70,10 @@ public final class PlanFrontier implements FrontierQueue {
         return popCandidate();
     }
 
-        public FrontierEntry popCandidate() {
+    /*
+    Extrae el minimo (exige n > 0), mueve el ultimo elemento a la raiz y restaura el heap.
+    */
+    public FrontierEntry popCandidate() {
         if (n == 0) {
             throw new NoSuchElementException("La frontera esta vacia.");
         }
@@ -111,7 +129,9 @@ public final class PlanFrontier implements FrontierQueue {
         int idx = i;
         while (true) {
             int left = (idx << 1) + 1;
-            if (left >= n) break;
+            if (left >= n) {
+                break;
+            }
             int right = left + 1;
             int smallest = left;
             if (right < n && compare(a[right], a[left]) < 0) {
@@ -136,7 +156,10 @@ public final class PlanFrontier implements FrontierQueue {
         a = Arrays.copyOf(a, a.length * 2);
     }
 
-        public void verifyHeapProperty() {
+    /*
+    Revisa padre <= hijos en todo el arreglo sin modificar el contador comparisons.
+    */
+    public void verifyHeapProperty() {
         for (int i = 0; i < n; i++) {
             int left = (i << 1) + 1;
             int right = left + 1;

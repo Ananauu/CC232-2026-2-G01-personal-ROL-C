@@ -37,6 +37,8 @@ Declaro que los aportes atribuidos a mi persona corresponden a mi trabajo; he id
 ## Material de clase adaptado
 Se adaptaron estructuras y patrones vistos en el curso:
 - `semana02_listas`: diseño de `SLList` (`head`/`tail`) y `DLList` (centinela `dummy`) adaptado en `ActionHistory.java`.
+- `semana06_avl`: árbol AVL con alturas almacenadas y rotaciones LL/RR/LR/RL adaptado en `AvlOrderedSet.java`.
 - `semana07_heap`: `BinaryHeap` (`bubbleUp`, `trickleDown`, `heapify`) adaptado con comparador total en `PlanFrontier.java`.
-- `semana10_map_set`: uso de `Map`/`Set` adaptado en `PlanCosts.java`.
-- `semana13_integracion`: patrón de cola de prioridad + conjunto de cerrados adaptado en `Planner.java`.
+- `semana08_hashing` y `semana09_rehashing`: tabla hash encadenada con capacidad $2^d$ y `rehash` por reinserción adaptado en `ChainedHashMap.java`.
+- `semana10_map_set`: contrato de `Map`/`Set` y contraste hash vs. ordenado adaptado en `PlanCosts.java`.
+- `semana13_integracion`: patrón de fuente de verdad + cola de prioridad derivada adaptado en `Planner.java`.

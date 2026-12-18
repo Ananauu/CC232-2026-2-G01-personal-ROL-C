@@ -2,16 +2,14 @@ package g01.rolc;
 
 import java.util.Objects;
 
+/*
+Estado del agente: posicion + inventario de llaves, ordenado primero por posicion y luego por inventario.
+*/
 public final class State implements Comparable<State> {
     public final String position;
     public final int inventory;
-    public final long proposalId;
 
     public State(String position, int inventory) {
-        this(position, inventory, 0L);
-    }
-
-    public State(String position, int inventory, long proposalId) {
         if (position == null || position.isBlank()) {
             throw new IllegalArgumentException("La posicion del estado no puede ser vacia.");
         }
@@ -20,15 +18,10 @@ public final class State implements Comparable<State> {
         }
         this.position = position;
         this.inventory = inventory;
-        this.proposalId = proposalId;
     }
 
     public String key() {
         return position + "|inv=" + inventory;
-    }
-
-    public State withProposalId(long newProposalId) {
-        return new State(this.position, this.inventory, newProposalId);
     }
 
     @Override
@@ -42,10 +35,12 @@ public final class State implements Comparable<State> {
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj)
+        if (this == obj) {
             return true;
-        if (!(obj instanceof State other))
+        }
+        if (!(obj instanceof State other)) {
             return false;
+        }
         return this.inventory == other.inventory && this.position.equals(other.position);
     }
 

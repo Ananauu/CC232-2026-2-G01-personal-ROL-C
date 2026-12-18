@@ -1,9 +1,14 @@
 package g01.rolc;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
+/*
+Pruebas unitarias, de invariantes y de borde del Rol C (S02, S07, S10, S13, CS166 y EDGE).
+*/
 public final class RolCTests {
 
     public static void main(String[] args) {
@@ -36,21 +41,57 @@ public final class RolCTests {
 
     private static void assertTrue(boolean cond, String msg) {
         if (!cond) {
-            throw new AssertionError("Fallo de aserción: " + msg);
+            throw new AssertionError("Fallo de asercion: " + msg);
         }
+    }
+
+    private static void assertThrows(Class<? extends Throwable> expected, Runnable action, String msg) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            if (expected.isInstance(t)) {
+                return;
+            }
+            throw new AssertionError(msg + " (lanzo " + t.getClass().getSimpleName() + " en vez de "
+                    + expected.getSimpleName() + ")");
+        }
+        throw new AssertionError(msg + " (no lanzo " + expected.getSimpleName() + ")");
     }
 
     private static void testS02() {
         ActionHistory.SLList sl = new ActionHistory.SLList();
         ActionHistory.DLList dl = new ActionHistory.DLList();
 
+        /*
+        Lista vacia e indices fuera de rango
+        */
+        sl.verifyInvariants();
+        dl.verifyInvariants();
+        assertThrows(IndexOutOfBoundsException.class, () -> sl.removeCheckpoint(0), "SLList vacia debe rechazar retiro");
+        assertThrows(IndexOutOfBoundsException.class, () -> dl.removeCheckpoint(0), "DLList vacia debe rechazar retiro");
+        assertThrows(NoSuchElementException.class, () -> dl.removeCheckpoint((ActionHistory.DLList.Node) null),
+                "DLList debe rechazar nodo nulo");
+
+        /*
+        Singleton: retirar el unico elemento
+        */
         sl.addLast("cp1");
-        dl.addLast("cp1");
+        ActionHistory.DLList.Node only = dl.addLast("cp1");
         assertTrue("cp1".equals(sl.removeCheckpoint(0)), "SLList debe retirar unico elemento");
-        assertTrue("cp1".equals(dl.removeCheckpoint(0)), "DLList debe retirar unico elemento");
+        assertTrue("cp1".equals(dl.removeCheckpoint(only)), "DLList debe retirar unico elemento");
+        assertTrue(sl.isEmpty() && dl.isEmpty(), "Ambas listas deben quedar vacias");
         sl.verifyInvariants();
         dl.verifyInvariants();
 
+        /*
+        Evitar NullPointerException si se intenta retirar dos veces el mismo nodo
+        */
+        assertThrows(NoSuchElementException.class, () -> dl.removeCheckpoint(only),
+                "DLList debe rechazar retiro repetido del mismo nodo");
+
+        /*
+        Retiro intermedio con referencia conocida y comparacion de orden
+        */
         for (String cp : List.of("A", "B", "C", "D")) {
             sl.addLast(cp);
             dl.addLast(cp);
@@ -59,12 +100,27 @@ public final class RolCTests {
         assertTrue("C".equals(sl.removeCheckpoint(2)), "SLList debe retirar intermedio C");
         assertTrue("C".equals(dl.removeCheckpoint(mid)), "DLList debe retirar nodo conocido C en O(1)");
         assertTrue(sl.toList().equals(dl.toList()), "SLList y DLList deben conservar el mismo orden");
+        assertTrue(sl.toList().equals(List.of("A", "B", "D")), "El orden restante debe ser [A, B, D]");
+        assertThrows(IndexOutOfBoundsException.class, () -> sl.removeCheckpoint(3), "Indice fuera de rango en SLList");
         sl.verifyInvariants();
         dl.verifyInvariants();
         System.out.println("[S02] OK");
     }
 
     private static void testS07() {
+        /*
+        Frontera vacia y entradas nulas
+        */
+        PlanFrontier empty = new PlanFrontier();
+        assertTrue(empty.peek() == null, "peek en frontera vacia debe devolver null");
+        assertThrows(NoSuchElementException.class, empty::popCandidate, "popCandidate en vacia debe lanzar excepcion");
+        assertThrows(IllegalArgumentException.class, () -> empty.add(null), "add(null) debe lanzar excepcion");
+        assertThrows(IllegalArgumentException.class, () -> PlanFrontier.heapifyFrom(null),
+                "heapifyFrom(null) debe lanzar excepcion");
+        assertThrows(IllegalArgumentException.class,
+                () -> PlanFrontier.heapifyFrom(new FrontierEntry[] { null }),
+                "heapifyFrom con elemento nulo debe lanzar excepcion");
+
         State s1 = new State("A", 0);
         State s2 = new State("B", 0);
         State s3 = new State("C", 0);
@@ -72,37 +128,83 @@ public final class RolCTests {
         FrontierEntry[] batch = new FrontierEntry[] {
                 new FrontierEntry(10, s2, 2),
                 new FrontierEntry(10, s1, 1),
+                new FrontierEntry(10, s1, 0),
                 new FrontierEntry(5, s3, 3)
         };
         PlanFrontier heapify = PlanFrontier.heapifyFrom(batch);
         PlanFrontier incremental = new PlanFrontier();
         for (FrontierEntry e : batch) {
             incremental.add(e);
+            incremental.verifyHeapProperty();
         }
+        heapify.verifyHeapProperty();
+
+        /*
+        Mejora tardia con costo menor que los anteriores
+        */
+        FrontierEntry late = new FrontierEntry(3, s2, 4);
+        heapify.add(late);
+        incremental.add(late);
         heapify.verifyHeapProperty();
         incremental.verifyHeapProperty();
 
-        heapify.add(new FrontierEntry(3, s2, 4));
-        incremental.add(new FrontierEntry(3, s2, 4));
-
+        List<FrontierEntry> extractedHeapify = new ArrayList<>();
+        List<FrontierEntry> extractedInc = new ArrayList<>();
         while (!heapify.isEmpty()) {
             FrontierEntry a = heapify.popCandidate();
             FrontierEntry b = incremental.popCandidate();
-            assertTrue(a.compareTo(b) == 0, "Heapify e inserciones deben extraer en el mismo orden");
+            heapify.verifyHeapProperty();
+            incremental.verifyHeapProperty();
+            assertTrue(a.compareTo(b) == 0, "Heapify e inserciones deben extraer en identico orden total");
+            extractedHeapify.add(a);
+            extractedInc.add(b);
         }
+        assertTrue(extractedHeapify.size() == 5 && extractedInc.size() == 5,
+                "El multiconjunto extraido debe conservar los 5 elementos");
+        assertTrue(extractedHeapify.get(0).cost == 3 && extractedHeapify.get(2).proposalId == 0
+                && extractedHeapify.get(3).proposalId == 1,
+                "El desempate por estado y numero de propuesta debe ser determinista");
         System.out.println("[S07] OK");
     }
 
     private static void testS10() {
         PlanCosts costs = new PlanCosts();
-        State s = new State("N1", 1);
+        State sWithoutKey = new State("N1", 0);
+        State sWithKey = new State("N1", 1);
+        State absent = new State("AUSENTE", 0);
 
-        assertTrue(costs.recordBest(s, 20), "Primera insercion debe registrar");
-        assertTrue(!costs.recordBest(s, 25), "Costo peor no debe actualizar");
-        assertTrue(costs.recordBest(s, 12), "Costo mejor debe actualizar");
-        assertTrue(costs.getBestCost(s) == 12, "Mejor costo debe ser 12");
-        assertTrue(costs.getFrequency(s) == 3, "Frecuencia debe ser 3");
-        assertTrue(costs.uniqueHashCount() == 1 && costs.uniqueOrderedCount() == 1, "Unicidad en ambos Set");
+        /*
+        Consulta de ausente y entradas invalidas sin tocar el estado
+        */
+        assertTrue(!costs.containsState(absent), "Estado ausente no debe figurar");
+        assertThrows(IllegalArgumentException.class, () -> costs.getBestCost(absent),
+                "getBestCost de ausente debe lanzar excepcion");
+        assertThrows(IllegalArgumentException.class, () -> costs.recordBest(null, 5),
+                "Estado nulo debe ser rechazado");
+        assertThrows(IllegalArgumentException.class, () -> costs.recordBest(sWithKey, -1),
+                "Costo negativo debe ser rechazado");
+        assertTrue(costs.uniqueHashCount() == 0 && costs.uniqueOrderedCount() == 0,
+                "Entradas invalidas no deben mutar los indices");
+
+        /*
+        Actualizaciones: inicial, peor, igual y mejora
+        */
+        assertTrue(costs.recordBest(sWithKey, 20), "Primera insercion debe registrar");
+        assertTrue(!costs.recordBest(sWithKey, 25), "Costo peor no debe actualizar");
+        assertTrue(!costs.recordBest(sWithKey, 20), "Costo igual no debe actualizar");
+        assertTrue(costs.recordBest(sWithKey, 12), "Costo mejor debe actualizar");
+        assertTrue(costs.getBestCost(sWithKey) == 12, "Mejor costo debe ser 12");
+        assertTrue(costs.getFrequency(sWithKey) == 4, "Frecuencia debe ser 4");
+
+        /*
+        Misma posicion con distinto inventario debe quedar separada
+        */
+        assertTrue(costs.recordBest(sWithoutKey, 30), "Misma posicion con distinto inventario es clave nueva");
+        assertTrue(costs.getBestCost(sWithoutKey) == 30 && costs.getBestCost(sWithKey) == 12,
+                "Ambos inventarios deben conservar sus costos independientes");
+        assertTrue(costs.uniqueHashCount() == 2 && costs.uniqueOrderedCount() == 2,
+                "Unicidad exacta en ChainedHashMap y AvlOrderedSet");
+        costs.verifyInvariants();
         System.out.println("[S10] OK");
     }
 
@@ -111,11 +213,13 @@ public final class RolCTests {
         State mid = new State("M", 0);
         State keyRoom = new State("K", 1);
         State goal = new State("G", 1);
+        State goalNoKey = new State("G", 0);
 
         Map<State, List<Transition>> adj = new HashMap<>();
         adj.put(start, List.of(
                 new Transition("t1", start, mid, "GO_M", 2, 0),
-                new Transition("t2", start, keyRoom, "GET_KEY", 5, 0)));
+                new Transition("t2", start, keyRoom, "GET_KEY", 5, 0),
+                new Transition("t_fake", start, goalNoKey, "GO_G_NO_KEY", 1, 0)));
         adj.put(mid, List.of(
                 new Transition("t3", mid, keyRoom, "SHORTCUT_KEY", 1, 0)));
         adj.put(keyRoom, List.of(
@@ -123,8 +227,37 @@ public final class RolCTests {
 
         Planner planner = new Planner();
         PlanResult binaryRes = planner.publishPlan(start, goal, adj, new PlanFrontier());
-        assertTrue(binaryRes.reachable && binaryRes.totalCost == 7, "Costo optimo debe ser 7");
+        assertTrue(binaryRes.reachable && binaryRes.totalCost == 7, "Costo optimo debe ser 7 (no aceptar G sin llave)");
         assertTrue(binaryRes.discardedObsolete >= 1, "Debe descartar al menos 1 entrada obsoleta");
+
+        /*
+        Intercalar mejora, candidato obsoleto y fallo invalido conservando la revision previa
+        */
+        PlanCosts ledger = new PlanCosts();
+        PlanFrontier frontier = new PlanFrontier();
+        assertTrue(ledger.recordBest(keyRoom, 5), "Alta inicial en ledger");
+        frontier.add(new FrontierEntry(5, keyRoom, 1));
+        assertTrue(ledger.recordBest(keyRoom, 3), "Mejora en ledger");
+        frontier.add(new FrontierEntry(3, keyRoom, 2));
+        assertThrows(IllegalArgumentException.class, () -> ledger.recordBest(keyRoom, -5),
+                "Operacion invalida debe rechazarse");
+        assertTrue(ledger.getBestCost(keyRoom) == 3 && ledger.uniqueHashCount() == 1 && frontier.size() == 2,
+                "La fuente de verdad y la frontera deben conservar la revision anterior tras fallo");
+        FrontierEntry valid = frontier.popCandidate();
+        FrontierEntry obsolete = frontier.popCandidate();
+        assertTrue(valid.cost == ledger.getBestCost(keyRoom) && obsolete.cost != ledger.getBestCost(keyRoom),
+                "La entrada vigente coincide con ledger y la obsoleta queda identificada");
+        ledger.verifyInvariants();
+
+        /*
+        Verificar que verifyPlanCost detecte suma inconsistente
+        */
+        List<Transition> hugePlan = List.of(
+                new Transition("ov1", start, mid, "HUGE1", Integer.MAX_VALUE, 0),
+                new Transition("ov2", mid, goal, "HUGE2", Integer.MAX_VALUE, 0));
+        assertThrows(IllegalStateException.class,
+                () -> Planner.verifyPlanCost(start, goal, hugePlan, 10L),
+                "verifyPlanCost debe detectar suma distinta al costo esperado");
         System.out.println("[S13] OK");
     }
 
@@ -143,6 +276,20 @@ public final class RolCTests {
         adj.put(b, List.of(
                 new Transition("e4", b, goal, "TO_G", 4, 0)));
 
+        /*
+        Revisar propiedad de heap en PairingHeapFrontier con empates y consolidacion
+        */
+        PairingHeapFrontier ph = new PairingHeapFrontier();
+        ph.add(new FrontierEntry(10, b, 2));
+        ph.add(new FrontierEntry(10, a, 1));
+        ph.add(new FrontierEntry(3, goal, 3));
+        ph.add(new FrontierEntry(10, a, 0));
+        ph.verifyHeapProperty();
+        assertTrue(ph.poll().cost == 3, "PairingHeap debe extraer primero costo 3");
+        ph.verifyHeapProperty();
+        assertTrue(ph.poll().proposalId == 0, "Desempate en PairingHeap debe extraer propuesta #0");
+        ph.verifyHeapProperty();
+
         Planner planner = new Planner();
         PlanResult bin = planner.publishPlan(start, goal, adj, new PlanFrontier());
         PlanResult pair = planner.publishPlan(start, goal, adj, new PairingHeapFrontier());
@@ -151,24 +298,34 @@ public final class RolCTests {
         assertTrue(bin.totalCost == pair.totalCost && bin.totalCost == 7, "Costo optimo identico (7)");
         assertTrue(bin.expandedNodes == pair.expandedNodes, "Mismo numero de expansiones");
         assertTrue(bin.discardedObsolete == pair.discardedObsolete, "Mismo descarte de obsoletos");
+        assertTrue(bin.steps.size() == pair.steps.size(), "Misma longitud de plan");
         System.out.println("[CS166] OK (Binary cmp=" + bin.comparisons + ", Pairing cmp=" + pair.comparisons + ")");
     }
 
     private static void testEdgeCases() {
         Planner planner = new Planner();
 
+        /*
+        Meta aislada sin camino
+        */
         State s0 = new State("S0", 0);
         State s1 = new State("S1", 0);
         State isolatedGoal = new State("G_ISO", 0);
         Map<State, List<Transition>> adjUnreachable = new HashMap<>();
         adjUnreachable.put(s0, List.of(new Transition("u1", s0, s1, "STEP", 2, 0)));
         PlanResult unreach = planner.publishPlan(s0, isolatedGoal, adjUnreachable, new PairingHeapFrontier());
-        assertTrue(!unreach.reachable, "Meta aislada no debe ser alcanzable");
+        assertTrue(!unreach.reachable && unreach.steps.isEmpty(), "Meta aislada no debe ser alcanzable");
 
+        /*
+        Inicio igual a meta
+        */
         PlanResult trivial = planner.publishPlan(s0, s0, Map.of(), new PlanFrontier());
         assertTrue(trivial.reachable && trivial.totalCost == 0 && trivial.steps.isEmpty(),
                 "Inicio igual a meta debe tener costo 0 y 0 pasos");
 
+        /*
+        Empate determinista: ambos heaps deben elegir la misma ruta (VIA_A antes que VIA_B)
+        */
         State a = new State("A", 0);
         State b = new State("B", 0);
         State g = new State("G", 0);
@@ -181,7 +338,12 @@ public final class RolCTests {
         PlanResult tieBin = planner.publishPlan(s0, g, adjTie, new PlanFrontier());
         PlanResult tiePair = planner.publishPlan(s0, g, adjTie, new PairingHeapFrontier());
         assertTrue(tieBin.totalCost == 5 && tiePair.totalCost == 5, "Empate debe resolver costo 5");
+        assertTrue("tA".equals(tieBin.steps.get(0).id) && "tA".equals(tiePair.steps.get(0).id),
+                "Desempate lexicografico debe elegir VIA_A en ambas fronteras");
 
+        /*
+        Ciclo de costo positivo
+        */
         Map<State, List<Transition>> adjCycle = new HashMap<>();
         adjCycle.put(s0, List.of(new Transition("c1", s0, s1, "FORWARD", 2, 0)));
         adjCycle.put(s1, List.of(
@@ -189,6 +351,15 @@ public final class RolCTests {
                 new Transition("c3", s1, g, "EXIT", 4, 0)));
         PlanResult cycleRes = planner.publishPlan(s0, g, adjCycle, new PairingHeapFrontier());
         assertTrue(cycleRes.reachable && cycleRes.totalCost == 6, "Ciclo positivo debe terminar con costo 6");
+
+        /*
+        Puerta bloqueada sin llave
+        */
+        State gWithKey = new State("G", 1);
+        Map<State, List<Transition>> adjLocked = new HashMap<>();
+        adjLocked.put(s0, List.of(new Transition("lock", s0, gWithKey, "LOCKED_DOOR", 1, 1)));
+        PlanResult lockedRes = planner.publishPlan(s0, gWithKey, adjLocked, new PlanFrontier());
+        assertTrue(!lockedRes.reachable, "Puerta que exige llave no debe ser aplicable con inventario 0");
 
         System.out.println("[EDGE] OK");
     }

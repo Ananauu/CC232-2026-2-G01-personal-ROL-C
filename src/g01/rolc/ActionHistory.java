@@ -4,9 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+/*
+Historial de puntos de control para S02 (SLList y DLList adaptadas de semana02_listas).
+*/
 public final class ActionHistory {
 
-        public static final class SLList {
+    /*
+    Lista simple con head y tail; si n == 0 ambos son null y si n > 0 termina en tail.next == null.
+    */
+    public static final class SLList {
         private static final class Node {
             final String checkpoint;
             Node next;
@@ -29,6 +35,9 @@ public final class ActionHistory {
         }
 
         public void addLast(String checkpoint) {
+            if (checkpoint == null) {
+                throw new IllegalArgumentException("El punto de control no puede ser nulo.");
+            }
             Node u = new Node(checkpoint);
             if (n == 0) {
                 head = u;
@@ -40,7 +49,10 @@ public final class ActionHistory {
             n++;
         }
 
-                public String removeCheckpoint(int index) {
+        /*
+        Retira el nodo en index manteniendo head, tail y n consistentes.
+        */
+        public String removeCheckpoint(int index) {
             if (index < 0 || index >= n) {
                 throw new IndexOutOfBoundsException("Indice fuera de rango: " + index);
             }
@@ -77,7 +89,7 @@ public final class ActionHistory {
             return out;
         }
 
-                public void verifyInvariants() {
+        public void verifyInvariants() {
             if (n == 0) {
                 if (head != null || tail != null) {
                     throw new IllegalStateException("SLList vacia con head o tail no nulos.");
@@ -98,7 +110,10 @@ public final class ActionHistory {
         }
     }
 
-        public static final class DLList {
+    /*
+    Lista doble circular con centinela dummy; todo nodo mantiene reciprocidad prev/next.
+    */
+    public static final class DLList {
         public static final class Node {
             public final String checkpoint;
             Node prev;
@@ -128,6 +143,9 @@ public final class ActionHistory {
         }
 
         public Node addLast(String checkpoint) {
+            if (checkpoint == null) {
+                throw new IllegalArgumentException("El punto de control no puede ser nulo.");
+            }
             Node u = new Node(checkpoint);
             Node w = dummy;
             u.prev = w.prev;
@@ -157,9 +175,12 @@ public final class ActionHistory {
             return p;
         }
 
-                public String removeCheckpoint(Node target) {
-            if (target == null || target == dummy || n == 0) {
-                throw new NoSuchElementException("Nodo invalido para retirar.");
+        /*
+        Retira en O(1) un nodo activo ya localizado y desconecta sus enlaces para evitar doble retiro.
+        */
+        public String removeCheckpoint(Node target) {
+            if (target == null || target == dummy || n == 0 || target.prev == null || target.next == null) {
+                throw new NoSuchElementException("Nodo invalido o ya retirado.");
             }
             target.prev.next = target.next;
             target.next.prev = target.prev;
@@ -183,7 +204,7 @@ public final class ActionHistory {
             return out;
         }
 
-                public void verifyInvariants() {
+        public void verifyInvariants() {
             if (dummy.next.prev != dummy || dummy.prev.next != dummy) {
                 throw new IllegalStateException("Centinela dummy roto en DLList.");
             }

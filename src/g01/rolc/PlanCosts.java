@@ -1,27 +1,29 @@
 package g01.rolc;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
-
+/*
+Registro de costos para S10 usando Map encadenado, Set hash y Set AVL propios.
+   Invariante: bestCost guarda el menor costo >= 0 por estado y los tres indices mantienen la misma cardinalidad.
+*/
 public final class PlanCosts {
-    private final Map<State, Long> bestCost = new HashMap<>();
-    private final Map<State, Integer> updateFrequency = new HashMap<>();
-    private final Set<State> hashSeen = new HashSet<>();
-    private final TreeSet<State> orderedSeen = new TreeSet<>();
+    private final ChainedHashMap<State, Long> bestCost = new ChainedHashMap<>();
+    private final ChainedHashMap<State, Integer> updateFrequency = new ChainedHashMap<>();
+    private final ChainedHashMap<State, Boolean> hashSeen = new ChainedHashMap<>();
+    private final AvlOrderedSet<State> orderedSeen = new AvlOrderedSet<>();
 
-        public boolean recordBest(State state, long newCost) {
+    /*
+    Actualiza bestCost solo si newCost mejora el costo previo; rechaza nulos y negativos sin mutar nada.
+    */
+    public boolean recordBest(State state, long newCost) {
         if (state == null) {
             throw new IllegalArgumentException("El estado no puede ser nulo.");
         }
         if (newCost < 0) {
             throw new IllegalArgumentException("El costo acumulado no puede ser negativo.");
         }
-        hashSeen.add(state);
+        hashSeen.put(state, Boolean.TRUE);
         orderedSeen.add(state);
-        updateFrequency.put(state, updateFrequency.getOrDefault(state, 0) + 1);
+        Integer prevFreq = updateFrequency.get(state);
+        updateFrequency.put(state, (prevFreq == null) ? 1 : prevFreq + 1);
 
         Long current = bestCost.get(state);
         if (current == null || newCost < current) {
@@ -44,7 +46,8 @@ public final class PlanCosts {
     }
 
     public int getFrequency(State state) {
-        return updateFrequency.getOrDefault(state, 0);
+        Integer freq = updateFrequency.get(state);
+        return (freq == null) ? 0 : freq;
     }
 
     public int uniqueHashCount() {
@@ -53,5 +56,26 @@ public final class PlanCosts {
 
     public int uniqueOrderedCount() {
         return orderedSeen.size();
+    }
+
+    public long hashComparisons() {
+        return hashSeen.comparisons();
+    }
+
+    public long orderedComparisons() {
+        return orderedSeen.comparisons();
+    }
+
+    /*
+    Revisa que bestCost, frecuencias, hashSeen y orderedSeen sigan sincronizados.
+    */
+    public void verifyInvariants() {
+        bestCost.verifyInvariants();
+        updateFrequency.verifyInvariants();
+        hashSeen.verifyInvariants();
+        orderedSeen.verifyInvariants();
+        if (bestCost.size() != hashSeen.size() || hashSeen.size() != orderedSeen.size()) {
+            throw new IllegalStateException("Desincronizacion entre bestCost, hashSeen y orderedSeen.");
+        }
     }
 }

@@ -1,31 +1,37 @@
-# Protocolo experimental - Rol C (H1)
+# Protocolo experimental - Rol C (G01)
 
-Responsable: Rol C (Fronteras, protocolo experimental e investigación CS166)
-Semanas que coordino: S02 (`ActionHistory`), S07 (`PlanFrontier`), S10 (`PlanCosts`), S13 (`Planner`)
+- Responsable: Rol C (Fronteras, verificacion de costos, protocolo experimental e investigacion CS166)
+- Semanas que coordino: S02 (`ActionHistory`), S07 (`PlanFrontier`), S10 (`PlanCosts`), S13 (`Planner`)
+- Configuracion congelada: `experiments/configuration.json`
+- Datos y manifiesto comun (repositorio integrado): `https://github.com/Ananauu/CC232-2026-2-G01-integrado` (`data/SOURCES.md`, `data/manifest.csv`, `data/SHA256SUMS.txt`)
 
-## 1. Pregunta principal y subpreguntas
-- **Pregunta principal:** ¿Vale la pena cambiar el `Binary Heap` por un `Pairing Heap` en `PlanFrontier` cuando `Planner` tiene que procesar grafos con bastantes actualizaciones de costo?
-- **Subpregunta 1:** ¿A partir de qué tamaño de entrada (`N`) o densidad de aristas se nota una diferencia real en tiempo y comparaciones entre `BinaryHeap` y `PairingHeap`?
-- **Subpregunta 2:** ¿Qué pasa cuando hay muchos empates en `PlanCosts` o nodos obsoletos que se quedan en la frontera? ¿Afecta la memoria o el orden en que salen los nodos?
+## 1. Preguntas e hipotesis (alineadas con G01)
 
-## 2. Hipótesis
-- **Hipótesis principal:** Si conectamos bien `ActionHistory`, `PlanFrontier`, `PlanCosts` y `Planner`, el planificador debería mantener el comportamiento esperado de $O((V + E)\log V)$ usando el `Binary Heap` base, sin romper los invariantes.
-- **Hipótesis CS166:** Como `Pairing Heap` tiene inserción en $O(1)$ y `decreaseKey` amortizado mejor que $O(\log n)$ en la práctica, debería reducir el tiempo de `Planner` en escenarios con muchas relajaciones, dando exactamente el mismo costo óptimo que el `Binary Heap`.
+- **Pregunta principal:** En que cargas una frontera con min-heap binario (`PlanFrontier`) reduce comparaciones de prioridad y latencia frente al escaneo lineal (`LinearFrontier`), conservando el orden de expansion, el costo optimo y la politica de descarte de entradas obsoletas?
+- **Subpregunta 1:** Cuando aumenta el costo de los estados repetidos y candidatos obsoletos?
+- **Subpregunta 2:** Que cambia al concentrar los costos cerca de la meta (regimen `estructurado`)?
+- **Hipotesis principal:** El min-heap binario reduce las comparaciones por extraccion de $O(n)$ a $O(\log n)$ a medida que crece el ancho de la frontera (`max_frontier_width`). Con el mismo comparador total (`FrontierEntry.compareTo`) y politica de obsolescencia, ambas variantes deben producir exactamente el mismo costo optimo, numero de expansiones y descartes.
+- **Pregunta y hipotesis CS166:** Un `PairingHeapFrontier` enlazado (con `add`, `peek`, `poll` e iteracion *two-pass* in-place, sin `decrease-key` y usando la misma politica de entradas obsoletas) reduce comparaciones frente a `PlanFrontier` en cargas con fronteras anchas o abundantes inserciones, conservando exactamente el mismo plan y costo optimo. El tiempo de reloj se reporta como metrica descriptiva porque la localidad de cache favorece al arreglo contiguo del heap binario.
 
-## 3. Variables y métricas
-- **Variables independientes:**
-  - Estructura de la frontera: `BinaryHeap` (baseline) vs. `PairingHeap` (CS166).
-  - Tamaño del grafo (`N`): probaremos desde casos chicos (`100`, `1000`) hasta medianos/grandes (`10000`, `50000`).
-  - Proporción de relajaciones / empates / nodos obsoletos.
-  - Semilla aleatoria (`seed`).
-- **Variables dependientes (lo que vamos a medir):**
-  - Tiempo total de `Planner` y tiempo de las operaciones de frontera (`insert`, `extractMin`, `decreaseKey`) en ms/ns.
-  - Cantidad de comparaciones o enlaces realizados.
-  - Memoria aproximada usada por la frontera (sobre todo cuando quedan entradas obsoletas).
-  - Verificación de que el costo final y la ruta en `ActionHistory` coincidan con el baseline.
+## 2. Diseno experimental, variables y regimenes
 
-## 4. Semillas y criterios
-- **Semillas fijas:** `42`, `101`, `314`, `1337`, `2026`.
-- **Corridas:** 2 corridas de calentamiento (warm-up) para que el JIT de Java estabilice y luego 5 corridas medidas por cada configuración.
-- **Criterios de aceptación:** Todos los tests de `S02`, `S07`, `S10`, `S13` y el caso de empates/obsoletos deben pasar al 100% antes de tomar tiempos. El costo óptimo tiene que ser idéntico al baseline.
-- **Criterios de exclusión:** Si alguna corrida sale con un pico raro por culpa del Garbage Collector o porque había algo pesado corriendo en la PC, se descarta y se anota el motivo en `docs/evidencia/C.md`.
+- **Comparacion principal:** `LinearFrontier` (baseline) vs. `BinaryHeapFrontier` (`PlanFrontier`).
+- **Segunda decision (CS166):** `BinaryHeapFrontier` (baseline) vs. `PairingHeapFrontier`.
+- **Tamanos obligatorios:** `32`, `128`, `512` estados.
+- **Tamanos exploratorios aislados:** `2048`, `4096` estados.
+- **Regimenes deterministicos (`BenchmarkRunner.buildGraph`, semilla fija `42`):**
+  1. `normal`: rejilla 2D de 4 vecinos con recogida de llave intermedia (`TAKE_KEY`, inventario `0 -> 1`) y puerta final bloqueada (`requiredInventory = 1`).
+  2. `estructurado`: corredor multicarril con atajos caros y concentracion de costos altos en el ultimo cuarto cercano a la meta.
+  3. `adversarial`: embudo de abanico amplio con entradas tempranas caras y relajaciones tardias en cascada que elevan el ancho de frontera.
+- **Microbenchmarks (`n = 4096`):** `heapifyFrom` $O(n)$ vs. inserciones sucesivas $O(n \log n)$ en `PlanFrontier`, y `ChainedHashMap` (Set hash propio) vs. `AvlOrderedSet` (Set ordenado AVL propio).
+- **Variables dependientes:** alcanzabilidad, `total_cost`, `expanded`, `discarded_obsolete`, `comparisons` (metrica primaria), `max_frontier_width`, `median_time_us` e `iqr_time_us` (descriptivas).
+
+## 3. Repeticiones, validacion y criterios de aceptacion
+
+- **Conteos deterministas:** 1 corrida basta para conteos exactos; ademas, `BenchmarkRunner` comprueba que `total_cost`, `expanded`, `discarded_obsolete` y `comparisons` sean identicos entre las 5 repeticiones medidas y entre variantes comparadas (`verifyEquivalence`).
+- **Tiempo de reloj (opcional y descriptivo):** 2 corridas de calentamiento de JVM (`WARMUP_RUNS = 2`) seguidas de 5 repeticiones medidas (`MEASURED_RUNS = 5`), reportando mediana (`median_time_us`) y rango intercuartilico (`iqr_time_us`), excluyendo escritura de archivos CSV.
+- **Aceptacion:** `bash test.sh` debe terminar en `PASS: ALL` antes de medir, y `Planner.verifyPlanCost` debe validar cada plan publicado.
+- **Registro de cambios al protocolo:**
+  - `2026-12-02` (H1): borrador inicial con tamanos tentativos y mencion generica a `decreaseKey`.
+  - `2026-12-17` (H3): adopcion de tamanos `32, 128, 512` (obligatorios) y `2048, 4096` (exploratorios), y eliminacion de `decreaseKey` en favor de politica de entradas obsoletas segun el enunciado G01.
+  - `2026-12-18` (H4): incorporacion de calentamiento JVM, 5 repeticiones con mediana/IQR, topologias de frontera creciente y metadatos en los CSV crudos.

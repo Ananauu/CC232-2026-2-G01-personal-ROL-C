@@ -2,12 +2,13 @@ package g01.rolc;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
+/*
+Planificador de costo uniforme (S13): PlanCosts es la fuente de verdad y la frontera es una vista derivada.
+   Descarta entradas obsoletas al extraer y solo confirma el plan tras revalidarlo paso a paso.
+*/
 public final class Planner {
 
     public PlanResult publishPlan(
@@ -20,8 +21,8 @@ public final class Planner {
         }
 
         PlanCosts costs = new PlanCosts();
-        Map<State, Transition> parentEdge = new HashMap<>();
-        Set<State> closed = new HashSet<>();
+        ChainedHashMap<State, Transition> parentEdge = new ChainedHashMap<>();
+        ChainedHashMap<State, Boolean> closed = new ChainedHashMap<>();
 
         long proposalSeq = 0L;
         costs.recordBest(start, 0L);
@@ -35,17 +36,18 @@ public final class Planner {
             maxWidth = Math.max(maxWidth, frontier.size());
             FrontierEntry current = frontier.poll();
 
-            if (closed.contains(current.state) || current.cost != costs.getBestCost(current.state)) {
+            if (closed.containsKey(current.state) || current.cost != costs.getBestCost(current.state)) {
                 discardedObsolete++;
                 continue;
             }
 
-            closed.add(current.state);
+            closed.put(current.state, Boolean.TRUE);
             expanded++;
 
             if (current.state.equals(goal)) {
                 List<Transition> plan = reconstructPlan(start, goal, parentEdge);
                 verifyPlanCost(start, goal, plan, current.cost);
+                costs.verifyInvariants();
                 return new PlanResult(
                         true,
                         current.cost,
@@ -69,6 +71,7 @@ public final class Planner {
             }
         }
 
+        costs.verifyInvariants();
         return new PlanResult(
                 false,
                 -1L,
@@ -79,7 +82,10 @@ public final class Planner {
                 List.of());
     }
 
-    private List<Transition> reconstructPlan(State start, State goal, Map<State, Transition> parentEdge) {
+    private List<Transition> reconstructPlan(
+            State start,
+            State goal,
+            ChainedHashMap<State, Transition> parentEdge) {
         List<Transition> reversed = new ArrayList<>();
         State cur = goal;
         while (!cur.equals(start)) {
@@ -94,12 +100,18 @@ public final class Planner {
         return reversed;
     }
 
-        public static void verifyPlanCost(State start, State goal, List<Transition> plan, long expectedCost) {
+    /*
+    Revalida cada transicion desde start hasta goal y verifica que la suma coincida con expectedCost.
+    */
+    public static void verifyPlanCost(State start, State goal, List<Transition> plan, long expectedCost) {
+        if (start == null || goal == null || plan == null) {
+            throw new IllegalArgumentException("Argumentos nulos no permitidos en verifyPlanCost.");
+        }
         State cur = start;
         long sum = 0L;
         for (Transition step : plan) {
-            if (!step.isApplicable(cur)) {
-                throw new IllegalStateException("Transicion invalida en verificacion: " + step.id);
+            if (step == null || !step.isApplicable(cur)) {
+                throw new IllegalStateException("Transicion invalida en verificacion: " + (step == null ? "null" : step.id));
             }
             sum = Math.addExact(sum, step.cost);
             cur = step.to;
