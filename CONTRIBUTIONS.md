@@ -19,4 +19,4 @@
 | 2026-12-17 | Casos borde H3 (`RolCTests.java`) | `bash test.sh --case EDGE` | `df33ade` | `a8093bf` |
 | 2026-12-18 | Aporte Rol C en `docs/Informe_Tecnico.md`, `docs/Matriz_CC232.md`, `experiments/README.md` y `results/README.md` | - | - | `68abd48`, `1ce4968` |
 | 2026-12-18 | Estructuras propias (`ChainedHashMap`, `AvlOrderedSet`), *two-pass* in-place, `PlannerDemo`, benchmarks con calentamiento/mediana/IQR y actualización completa de docs (`C.md`, `protocol.md`, `configuration.json`) | `bash test.sh` y `bash benchmark.sh` | `55de9fb` | `bb904c1` |
-| 2026-12-18 | Ajuste de `BenchmarkRunner` a 18 filas oficiales (`32, 128, 512`), soporte `--seeds`, perfil `--profile external`/`stress`, `results/principal.csv`, `results/cs166.csv` y documentación de carga externa Moving AI y Java 17 | `bash test.sh` y `bash benchmark.sh` | por registrar | por registrar |
+| 2026-12-18 | Ajuste de `BenchmarkRunner` a 18 filas oficiales (`32, 128, 512`), soporte `--seeds`, perfil `--profile external`/`stress`, `results/principal.csv`, `results/cs166.csv` y documentación de carga externa Moving AI y Java 17 | `bash test.sh` y `bash benchmark.sh` | `df67781` | `80ccd9a` |
