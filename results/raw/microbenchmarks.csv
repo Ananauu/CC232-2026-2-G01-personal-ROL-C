@@ -1,5 +1,5 @@
 benchmark,n,comparisons,median_time_us,iqr_time_us,seed,java_version,status
-heapifyFrom_On,4096,8168,211,19,42,21.0.7,OK
-incrementalAdd_Onlogn,4096,40974,212,4,42,21.0.7,OK
-ChainedHashSet_add_contains,4096,9899,635,46,42,21.0.7,OK
-AvlOrderedSet_add_contains,4096,96100,1804,204,42,21.0.7,OK
+heapifyFrom_On,4096,8168,74,10,42,21.0.7,OK
+incrementalAdd_Onlogn,4096,40974,176,29,42,21.0.7,OK
+ChainedHashSet_add_contains,4096,9899,360,13,42,21.0.7,OK
+AvlOrderedSet_add_contains,4096,96100,914,308,42,21.0.7,OK

@@ -191,18 +191,24 @@ public final class BenchmarkRunner {
             if (line.isEmpty()) {
                 continue;
             }
-            String[] p = line.split(",");
+            String[] p = line.split(",", -1);
             if (rolAFormat) {
-                if (p.length < 6 || !"ARC".equalsIgnoreCase(p[0].trim())) {
+                if (p.length < 6) {
                     continue;
                 }
+                String tipo = p[0].trim();
                 String id = p[1].trim();
                 String fromPos = p[2].trim();
                 String toPos = p[3].trim();
                 int cost = Integer.parseInt(p[4].trim());
-                int req = Integer.parseInt(p[5].trim());
-                boolean isKey = id.toUpperCase().contains("KEY");
-                addEdgeFromCsv(adj, id, fromPos, toPos, cost, isKey ? "PICK_KEY" : "MOVE", req > 0);
+                String reqRaw = p[5].trim();
+                boolean reqKey = "llave".equalsIgnoreCase(reqRaw)
+                        || "true".equalsIgnoreCase(reqRaw)
+                        || "1".equals(reqRaw);
+                String action = "ARC".equalsIgnoreCase(tipo)
+                        ? (id.toUpperCase().contains("KEY") ? "PICK_KEY" : "MOVE")
+                        : tipo;
+                addEdgeFromCsv(adj, id, fromPos, toPos, cost, action, reqKey);
             } else {
                 if (p.length < 5) {
                     continue;
@@ -224,15 +230,24 @@ public final class BenchmarkRunner {
             if (line.isEmpty()) {
                 continue;
             }
-            String[] p = line.split(",");
+            String[] p = line.split(",", -1);
             if (p.length >= 5) {
                 start = new State(p[1].trim(), Integer.parseInt(p[2].trim()));
                 goal = new State(p[3].trim(), Integer.parseInt(p[4].trim()));
                 break;
             } else if (p.length >= 3) {
-                int inv = Integer.parseInt(p[2].trim());
-                start = new State(p[0].trim(), 0);
-                goal = new State(p[1].trim(), inv);
+                int startInv = Integer.parseInt(p[2].trim());
+                String startPos = p[0].trim();
+                String goalRaw = p[1].trim();
+                String goalPos = goalRaw;
+                int goalInv = startInv;
+                int colon = goalRaw.indexOf(':');
+                if (colon > 0) {
+                    goalPos = goalRaw.substring(0, colon).trim();
+                    goalInv = Integer.parseInt(goalRaw.substring(colon + 1).trim());
+                }
+                start = new State(startPos, startInv);
+                goal = new State(goalPos, goalInv);
                 break;
             }
         }
