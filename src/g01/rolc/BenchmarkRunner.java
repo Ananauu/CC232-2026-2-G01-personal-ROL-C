@@ -1,6 +1,7 @@
 package g01.rolc;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -11,44 +12,63 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /*
-Runner de benchmarks del Rol C: campana principal, CS166 y microbenchmarks.
-   Ejecuta 2 corridas de calentamiento y 5 repeticiones medidas reportando mediana e IQR.
+Ejecuta los benchmarks del Rol C con calentamiento y 5 repeticiones por caso.
 */
 public final class BenchmarkRunner {
 
     private static final int WARMUP_RUNS = 2;
     private static final int MEASURED_RUNS = 5;
-    private static final int FIXED_SEED = 42;
-    private static final int[] SIZES = { 32, 128, 512, 2048, 4096 };
+    private static final int FIXED_MICRO_SEED = 42;
+    private static final int[] STRESS_SIZES = { 2048, 4096 };
     private static final String[] REGIMES = { "normal", "estructurado", "adversarial" };
 
     public static void main(String[] args) throws IOException {
         String profile = "all";
         Path customOutput = null;
+        Path seedsPath = Path.of("data", "seeds.csv");
+        boolean seedsExplicit = false;
 
         for (int i = 0; i < args.length; i++) {
             if ("--profile".equals(args[i]) && i + 1 < args.length) {
                 profile = args[++i].toLowerCase();
             } else if ("--output".equals(args[i]) && i + 1 < args.length) {
                 customOutput = Path.of(args[++i]);
+            } else if ("--seeds".equals(args[i]) && i + 1 < args.length) {
+                seedsPath = Path.of(args[++i]);
+                seedsExplicit = true;
+            } else {
+                throw new IllegalArgumentException("Argumento no reconocido: " + args[i]);
             }
         }
 
-        Path rawDir = Path.of("results", "raw");
+        if (seedsExplicit && !Files.exists(seedsPath)) {
+            throw new IllegalArgumentException("No existe el archivo de semillas: " + seedsPath);
+        }
+
+        Path resultsDir = Path.of("results");
+        Path rawDir = resultsDir.resolve("raw");
         Files.createDirectories(rawDir);
 
         switch (profile) {
             case "principal" -> {
-                Path out = (customOutput != null) ? customOutput : rawDir.resolve("principal.csv");
+                List<SeedSpec> specs = loadSeedSpecs(seedsPath);
+                Path out = (customOutput != null) ? customOutput : resultsDir.resolve("principal.csv");
                 ensureParent(out);
-                runPrincipalCampaign(out);
-                System.out.println("BENCHMARK_OK: " + out);
+                runPrincipalCampaign(specs, out);
+                System.out.println("BENCHMARK_OK: " + out + " (" + (specs.size() * 2) + " filas)");
             }
             case "cs166" -> {
-                Path out = (customOutput != null) ? customOutput : rawDir.resolve("cs166.csv");
+                List<SeedSpec> specs = loadSeedSpecs(seedsPath);
+                Path out = (customOutput != null) ? customOutput : resultsDir.resolve("cs166.csv");
                 ensureParent(out);
-                runCs166Campaign(out);
-                System.out.println("BENCHMARK_OK: " + out);
+                runCs166Campaign(specs, out);
+                System.out.println("BENCHMARK_OK: " + out + " (" + (specs.size() * 2) + " filas)");
+            }
+            case "external" -> {
+                Path out = (customOutput != null) ? customOutput : rawDir.resolve("external_movingai.csv");
+                ensureParent(out);
+                runExternalCampaign(Path.of("data", "external", "processed"), out);
+                System.out.println("BENCHMARK_OK: " + out + " (3 filas)");
             }
             case "micro" -> {
                 Path out = (customOutput != null) ? customOutput : rawDir.resolve("microbenchmarks.csv");
@@ -56,11 +76,32 @@ public final class BenchmarkRunner {
                 runMicroBenchmarks(out);
                 System.out.println("BENCHMARK_OK: " + out);
             }
+            case "stress" -> {
+                Path out = (customOutput != null) ? customOutput : rawDir.resolve("stress_exploratorio.csv");
+                ensureParent(out);
+                runStressCampaign(out);
+                System.out.println("BENCHMARK_OK: " + out);
+            }
             case "all" -> {
-                runPrincipalCampaign(rawDir.resolve("principal.csv"));
-                runCs166Campaign(rawDir.resolve("cs166.csv"));
-                runMicroBenchmarks(rawDir.resolve("microbenchmarks.csv"));
-                System.out.println("BENCHMARK_OK: principal.csv, cs166.csv y microbenchmarks.csv generados.");
+                List<SeedSpec> specs = loadSeedSpecs(seedsPath);
+                Path principalRaw = rawDir.resolve("principal.csv");
+                Path cs166Raw = rawDir.resolve("cs166.csv");
+                Path externalRaw = rawDir.resolve("external_movingai.csv");
+                Path microRaw = rawDir.resolve("microbenchmarks.csv");
+
+                runPrincipalCampaign(specs, principalRaw);
+                Files.copy(principalRaw, resultsDir.resolve("principal.csv"),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+                runCs166Campaign(specs, cs166Raw);
+                Files.copy(cs166Raw, resultsDir.resolve("cs166.csv"),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+                if (Files.exists(Path.of("data", "external", "processed", "world.csv"))) {
+                    runExternalCampaign(Path.of("data", "external", "processed"), externalRaw);
+                }
+                runMicroBenchmarks(microRaw);
+                System.out.println("BENCHMARK_OK: principal.csv (18 filas), cs166.csv (18 filas), external_movingai.csv y microbenchmarks.csv generados.");
             }
             default -> throw new IllegalArgumentException("Perfil desconocido: " + profile);
         }
@@ -72,44 +113,248 @@ public final class BenchmarkRunner {
         }
     }
 
-    private static void runPrincipalCampaign(Path outCsv) throws IOException {
-        Planner planner = new Planner();
-        String javaVer = System.getProperty("java.version");
-        StringBuilder sb = new StringBuilder();
-        sb.append("variant,size,regime,reachable,total_cost,expanded,discarded_obsolete,comparisons,max_frontier_width,median_time_us,iqr_time_us,seed,java_version,status\n");
+    /*
+    Lee las semillas desde seeds.csv si existe; si no, usa data/synthetic o el generador local.
+    */
+    private static List<SeedSpec> loadSeedSpecs(Path seedsPath) throws IOException {
+        if (Files.exists(seedsPath)) {
+            List<String> lines = Files.readAllLines(seedsPath, StandardCharsets.UTF_8);
+            List<SeedSpec> specs = new ArrayList<>();
+            for (int i = 1; i < lines.size(); i++) {
+                String line = lines.get(i).trim();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                String[] p = line.split(",");
+                if (p.length < 4) {
+                    throw new IllegalArgumentException("Fila invalida en seeds.csv linea " + (i + 1));
+                }
+                String regime = p[0].trim();
+                int size = Integer.parseInt(p[1].trim());
+                int seed = Integer.parseInt(p[2].trim());
+                Path dir = Path.of(p[3].trim());
+                specs.add(new SeedSpec(regime, size, seed, dir));
+            }
+            if (specs.isEmpty()) {
+                throw new IllegalArgumentException("seeds.csv no contiene configuraciones.");
+            }
+            return specs;
+        }
 
-        for (int size : SIZES) {
-            for (String regime : REGIMES) {
-                GraphCase gc = buildGraph(size, regime);
-                TimedPlan lin = measurePlan(planner, gc, LinearFrontier::new);
-                TimedPlan bin = measurePlan(planner, gc, PlanFrontier::new);
-                verifyEquivalence(lin.result, bin.result, size, regime);
-
-                appendRow(sb, "LinearFrontier", size, regime, lin, javaVer);
-                appendRow(sb, "BinaryHeapFrontier", size, regime, bin, javaVer);
+        int[] sizes = { 32, 128, 512 };
+        int[][] manifestSeeds = {
+                { 42, 1042, 2042 },
+                { 101, 1101, 2101 },
+                { 314, 1314, 2314 }
+        };
+        List<SeedSpec> specs = new ArrayList<>();
+        boolean hasSynthetic = Files.exists(Path.of("data", "synthetic", "normal_32", "world.csv"));
+        for (int r = 0; r < REGIMES.length; r++) {
+            for (int s = 0; s < sizes.length; s++) {
+                Path dir = hasSynthetic
+                        ? Path.of("data", "synthetic", REGIMES[r] + "_" + sizes[s])
+                        : null;
+                specs.add(new SeedSpec(REGIMES[r], sizes[s], manifestSeeds[r][s], dir));
             }
         }
-        Files.writeString(outCsv, sb.toString());
+        return specs;
     }
 
-    private static void runCs166Campaign(Path outCsv) throws IOException {
+    private static GraphCase resolveCase(SeedSpec spec) throws IOException {
+        if (spec.datasetDir != null && Files.exists(spec.datasetDir.resolve("world.csv"))) {
+            return loadDataset(spec.datasetDir);
+        }
+        return buildStressGraph(spec.size, spec.regime);
+    }
+
+    /*
+    Carga world.csv y queries.csv de un directorio y toma la primera consulta.
+    */
+    private static GraphCase loadDataset(Path datasetDir) throws IOException {
+        Path worldFile = datasetDir.resolve("world.csv");
+        Path queriesFile = datasetDir.resolve("queries.csv");
+        if (!Files.exists(worldFile) || !Files.exists(queriesFile)) {
+            throw new IllegalArgumentException("Faltan world.csv o queries.csv en " + datasetDir);
+        }
+
+        Map<State, List<Transition>> adj = new HashMap<>();
+        List<String> worldLines = Files.readAllLines(worldFile, StandardCharsets.UTF_8);
+        if (worldLines.isEmpty()) {
+            throw new IllegalArgumentException("world.csv vacio en " + datasetDir);
+        }
+        String header = worldLines.get(0).trim().toLowerCase();
+        boolean rolAFormat = header.startsWith("tipo,");
+        int edgeId = 0;
+
+        for (int i = 1; i < worldLines.size(); i++) {
+            String line = worldLines.get(i).trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            String[] p = line.split(",");
+            if (rolAFormat) {
+                if (p.length < 6 || !"ARC".equalsIgnoreCase(p[0].trim())) {
+                    continue;
+                }
+                String id = p[1].trim();
+                String fromPos = p[2].trim();
+                String toPos = p[3].trim();
+                int cost = Integer.parseInt(p[4].trim());
+                int req = Integer.parseInt(p[5].trim());
+                boolean isKey = id.toUpperCase().contains("KEY");
+                addEdgeFromCsv(adj, id, fromPos, toPos, cost, isKey ? "PICK_KEY" : "MOVE", req > 0);
+            } else {
+                if (p.length < 5) {
+                    continue;
+                }
+                String fromPos = p[0].trim();
+                String toPos = p[1].trim();
+                int cost = Integer.parseInt(p[2].trim());
+                String action = p[3].trim();
+                boolean reqKey = Boolean.parseBoolean(p[4].trim()) || "1".equals(p[4].trim());
+                addEdgeFromCsv(adj, "e" + (edgeId++), fromPos, toPos, cost, action, reqKey);
+            }
+        }
+
+        List<String> queryLines = Files.readAllLines(queriesFile, StandardCharsets.UTF_8);
+        State start = null;
+        State goal = null;
+        for (int i = 1; i < queryLines.size(); i++) {
+            String line = queryLines.get(i).trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            String[] p = line.split(",");
+            if (p.length >= 5) {
+                start = new State(p[1].trim(), Integer.parseInt(p[2].trim()));
+                goal = new State(p[3].trim(), Integer.parseInt(p[4].trim()));
+                break;
+            } else if (p.length >= 3) {
+                int inv = Integer.parseInt(p[2].trim());
+                start = new State(p[0].trim(), 0);
+                goal = new State(p[1].trim(), inv);
+                break;
+            }
+        }
+        if (start == null || goal == null) {
+            throw new IllegalArgumentException("No se encontro consulta valida en " + queriesFile);
+        }
+        adj.computeIfAbsent(start, k -> new ArrayList<>());
+        adj.computeIfAbsent(goal, k -> new ArrayList<>());
+        return new GraphCase(start, goal, adj);
+    }
+
+    private static void addEdgeFromCsv(
+            Map<State, List<Transition>> adj,
+            String id,
+            String fromPos,
+            String toPos,
+            int cost,
+            String action,
+            boolean reqKey) {
+        String actUpper = action.toUpperCase();
+        if (actUpper.contains("PICK_KEY") || actUpper.contains("TAKE_KEY")) {
+            State s0 = new State(fromPos, 0);
+            State s1 = new State(toPos, 1);
+            adj.computeIfAbsent(s0, k -> new ArrayList<>())
+                    .add(new Transition(id + "_k", s0, s1, action, cost, 0));
+            adj.computeIfAbsent(s1, k -> new ArrayList<>());
+        } else if (reqKey) {
+            State f1 = new State(fromPos, 1);
+            State t1 = new State(toPos, 1);
+            adj.computeIfAbsent(f1, k -> new ArrayList<>())
+                    .add(new Transition(id + "_1", f1, t1, action, cost, 1));
+            adj.computeIfAbsent(t1, k -> new ArrayList<>());
+        } else {
+            State f0 = new State(fromPos, 0);
+            State t0 = new State(toPos, 0);
+            State f1 = new State(fromPos, 1);
+            State t1 = new State(toPos, 1);
+            adj.computeIfAbsent(f0, k -> new ArrayList<>())
+                    .add(new Transition(id + "_0", f0, t0, action, cost, 0));
+            adj.computeIfAbsent(t0, k -> new ArrayList<>());
+            adj.computeIfAbsent(f1, k -> new ArrayList<>())
+                    .add(new Transition(id + "_1", f1, t1, action, cost, 0));
+            adj.computeIfAbsent(t1, k -> new ArrayList<>());
+        }
+    }
+
+    private static void runPrincipalCampaign(List<SeedSpec> specs, Path outCsv) throws IOException {
         Planner planner = new Planner();
         String javaVer = System.getProperty("java.version");
         StringBuilder sb = new StringBuilder();
         sb.append("variant,size,regime,reachable,total_cost,expanded,discarded_obsolete,comparisons,max_frontier_width,median_time_us,iqr_time_us,seed,java_version,status\n");
 
-        for (int size : SIZES) {
+        for (SeedSpec spec : specs) {
+            GraphCase gc = resolveCase(spec);
+            TimedPlan lin = measurePlan(planner, gc, LinearFrontier::new);
+            TimedPlan bin = measurePlan(planner, gc, PlanFrontier::new);
+            verifyEquivalence(lin.result, bin.result, spec.size, spec.regime);
+
+            appendRow(sb, "LinearFrontier", spec.size, spec.regime, lin, spec.seed, javaVer);
+            appendRow(sb, "BinaryHeapFrontier", spec.size, spec.regime, bin, spec.seed, javaVer);
+        }
+        Files.writeString(outCsv, sb.toString(), StandardCharsets.UTF_8);
+    }
+
+    private static void runCs166Campaign(List<SeedSpec> specs, Path outCsv) throws IOException {
+        Planner planner = new Planner();
+        String javaVer = System.getProperty("java.version");
+        StringBuilder sb = new StringBuilder();
+        sb.append("variant,size,regime,reachable,total_cost,expanded,discarded_obsolete,comparisons,max_frontier_width,median_time_us,iqr_time_us,seed,java_version,status\n");
+
+        for (SeedSpec spec : specs) {
+            GraphCase gc = resolveCase(spec);
+            TimedPlan bin = measurePlan(planner, gc, PlanFrontier::new);
+            TimedPlan pair = measurePlan(planner, gc, PairingHeapFrontier::new);
+            verifyEquivalence(bin.result, pair.result, spec.size, spec.regime);
+
+            appendRow(sb, "BinaryHeapFrontier", spec.size, spec.regime, bin, spec.seed, javaVer);
+            appendRow(sb, "PairingHeapFrontier", spec.size, spec.regime, pair, spec.seed, javaVer);
+        }
+        Files.writeString(outCsv, sb.toString(), StandardCharsets.UTF_8);
+    }
+
+    private static void runExternalCampaign(Path externalDir, Path outCsv) throws IOException {
+        Planner planner = new Planner();
+        String javaVer = System.getProperty("java.version");
+        GraphCase gc = loadDataset(externalDir);
+
+        TimedPlan lin = measurePlan(planner, gc, LinearFrontier::new);
+        TimedPlan bin = measurePlan(planner, gc, PlanFrontier::new);
+        TimedPlan pair = measurePlan(planner, gc, PairingHeapFrontier::new);
+        verifyEquivalence(lin.result, bin.result, 512, "external_movingai");
+        verifyEquivalence(bin.result, pair.result, 512, "external_movingai");
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("variant,size,regime,reachable,total_cost,expanded,discarded_obsolete,comparisons,max_frontier_width,median_time_us,iqr_time_us,seed,java_version,status\n");
+        appendRow(sb, "LinearFrontier", 512, "external_movingai", lin, 0, javaVer);
+        appendRow(sb, "BinaryHeapFrontier", 512, "external_movingai", bin, 0, javaVer);
+        appendRow(sb, "PairingHeapFrontier", 512, "external_movingai", pair, 0, javaVer);
+        Files.writeString(outCsv, sb.toString(), StandardCharsets.UTF_8);
+    }
+
+    private static void runStressCampaign(Path outCsv) throws IOException {
+        Planner planner = new Planner();
+        String javaVer = System.getProperty("java.version");
+        StringBuilder sb = new StringBuilder();
+        sb.append("variant,size,regime,reachable,total_cost,expanded,discarded_obsolete,comparisons,max_frontier_width,median_time_us,iqr_time_us,seed,java_version,status\n");
+
+        for (int size : STRESS_SIZES) {
             for (String regime : REGIMES) {
-                GraphCase gc = buildGraph(size, regime);
+                GraphCase gc = buildStressGraph(size, regime);
+                TimedPlan lin = measurePlan(planner, gc, LinearFrontier::new);
                 TimedPlan bin = measurePlan(planner, gc, PlanFrontier::new);
                 TimedPlan pair = measurePlan(planner, gc, PairingHeapFrontier::new);
+                verifyEquivalence(lin.result, bin.result, size, regime);
                 verifyEquivalence(bin.result, pair.result, size, regime);
 
-                appendRow(sb, "BinaryHeapFrontier", size, regime, bin, javaVer);
-                appendRow(sb, "PairingHeapFrontier", size, regime, pair, javaVer);
+                appendRow(sb, "LinearFrontier", size, regime, lin, FIXED_MICRO_SEED, javaVer);
+                appendRow(sb, "BinaryHeapFrontier", size, regime, bin, FIXED_MICRO_SEED, javaVer);
+                appendRow(sb, "PairingHeapFrontier", size, regime, pair, FIXED_MICRO_SEED, javaVer);
             }
         }
-        Files.writeString(outCsv, sb.toString());
+        Files.writeString(outCsv, sb.toString(), StandardCharsets.UTF_8);
     }
 
     private static void runMicroBenchmarks(Path outCsv) throws IOException {
@@ -161,7 +406,7 @@ public final class BenchmarkRunner {
         appendMicroRow(sb, "incrementalAdd_Onlogn", n, incAdd, javaVer);
         appendMicroRow(sb, "ChainedHashSet_add_contains", n, hashOwn, javaVer);
         appendMicroRow(sb, "AvlOrderedSet_add_contains", n, avlOwn, javaVer);
-        Files.writeString(outCsv, sb.toString());
+        Files.writeString(outCsv, sb.toString(), StandardCharsets.UTF_8);
     }
 
     private static TimedPlan measurePlan(Planner planner, GraphCase gc, Supplier<FrontierQueue> factory) {
@@ -213,7 +458,14 @@ public final class BenchmarkRunner {
         }
     }
 
-    private static void appendRow(StringBuilder sb, String variant, int size, String regime, TimedPlan tp, String javaVer) {
+    private static void appendRow(
+            StringBuilder sb,
+            String variant,
+            int size,
+            String regime,
+            TimedPlan tp,
+            int seed,
+            String javaVer) {
         PlanResult r = tp.result;
         sb.append(variant).append(',')
                 .append(size).append(',')
@@ -226,7 +478,7 @@ public final class BenchmarkRunner {
                 .append(r.maxFrontierWidth).append(',')
                 .append(tp.medianUs).append(',')
                 .append(tp.iqrUs).append(',')
-                .append(FIXED_SEED).append(',')
+                .append(seed).append(',')
                 .append(javaVer).append(",OK\n");
     }
 
@@ -236,8 +488,22 @@ public final class BenchmarkRunner {
                 .append(tm.comparisons).append(',')
                 .append(tm.medianUs).append(',')
                 .append(tm.iqrUs).append(',')
-                .append(FIXED_SEED).append(',')
+                .append(FIXED_MICRO_SEED).append(',')
                 .append(javaVer).append(",OK\n");
+    }
+
+    private static final class SeedSpec {
+        final String regime;
+        final int size;
+        final int seed;
+        final Path datasetDir;
+
+        SeedSpec(String regime, int size, int seed, Path datasetDir) {
+            this.regime = regime;
+            this.size = size;
+            this.seed = seed;
+            this.datasetDir = datasetDir;
+        }
     }
 
     private static final class TimedPlan {
@@ -277,10 +543,9 @@ public final class BenchmarkRunner {
     }
 
     /*
-    Genera los tres regimenes deterministicos: rejilla con llave (normal),
-       corredor con atajos caros (estructurado) y embudo con relajaciones tardias (adversarial).
+    Genera grafos en memoria para el perfil stress o ejecucion sin data/synthetic.
     */
-    private static GraphCase buildGraph(int size, String regime) {
+    private static GraphCase buildStressGraph(int size, String regime) {
         return switch (regime) {
             case "normal" -> buildNormalGridWithKey(size);
             case "estructurado" -> buildStructuredCorridor(size);

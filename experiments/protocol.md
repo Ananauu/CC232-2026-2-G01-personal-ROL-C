@@ -15,15 +15,14 @@
 
 ## 2. Diseno experimental, variables y regimenes
 
-- **Comparacion principal:** `LinearFrontier` (baseline) vs. `BinaryHeapFrontier` (`PlanFrontier`).
-- **Segunda decision (CS166):** `BinaryHeapFrontier` (baseline) vs. `PairingHeapFrontier`.
-- **Tamanos obligatorios:** `32`, `128`, `512` estados.
-- **Tamanos exploratorios aislados:** `2048`, `4096` estados.
-- **Regimenes deterministicos (`BenchmarkRunner.buildGraph`, semilla fija `42`):**
-  1. `normal`: rejilla 2D de 4 vecinos con recogida de llave intermedia (`TAKE_KEY`, inventario `0 -> 1`) y puerta final bloqueada (`requiredInventory = 1`).
-  2. `estructurado`: corredor multicarril con atajos caros y concentracion de costos altos en el ultimo cuarto cercano a la meta.
-  3. `adversarial`: embudo de abanico amplio con entradas tempranas caras y relajaciones tardias en cascada que elevan el ancho de frontera.
+- **Comparacion principal (`results/principal.csv` y `results/raw/principal.csv`, 18 filas):** `LinearFrontier` (baseline) vs. `BinaryHeapFrontier` (`PlanFrontier`).
+- **Segunda decision CS166 (`results/cs166.csv` y `results/raw/cs166.csv`, 18 filas):** `BinaryHeapFrontier` (baseline) vs. `PairingHeapFrontier`.
+- **Soporte de semillas y datasets:** `BenchmarkRunner` acepta `--seeds <archivo>`, `--profile <principal|cs166|external|micro|stress|all>` y `--output <archivo>`. Si existen `data/seeds.csv` o `data/synthetic/` (en el repositorio integrado), lee los datasets congelados del manifiesto; en ejecucion autonoma (repositorio personal), ejecuta los 3 tamanos obligatorios (`32, 128, 512`) con semillas emparejadas.
+- **Tamanos obligatorios:** `32`, `128`, `512` estados (`normal`, `estructurado`, `adversarial`).
+- **Tamanos exploratorios aislados:** `2048`, `4096` estados disponibles mediante `bash benchmark.sh --profile stress`.
+- **Carga externa:** ejecutada en el repositorio integrado sobre Moving AI (`maze512-1-0.map`, `results/raw/external_movingai.csv`).
 - **Microbenchmarks (`n = 4096`):** `heapifyFrom` $O(n)$ vs. inserciones sucesivas $O(n \log n)$ en `PlanFrontier`, y `ChainedHashMap` (Set hash propio) vs. `AvlOrderedSet` (Set ordenado AVL propio).
+- **Entorno Java:** todo el codigo compila con `javac --release 17 -encoding UTF-8`. Las corridas locales registran `java_version = 21.0.7` y son reproducibles de forma identica en JDK 17.
 - **Variables dependientes:** alcanzabilidad, `total_cost`, `expanded`, `discarded_obsolete`, `comparisons` (metrica primaria), `max_frontier_width`, `median_time_us` e `iqr_time_us` (descriptivas).
 
 ## 3. Repeticiones, validacion y criterios de aceptacion

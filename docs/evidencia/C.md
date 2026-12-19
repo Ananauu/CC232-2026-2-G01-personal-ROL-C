@@ -24,15 +24,16 @@
 | **S13** | **C** | Fuente de verdad + frontera derivada + verificador | `publishPlan`, `verifyPlanCost` | `src/g01/rolc/Planner.java`, `tests/g01/rolc/RolCTests.java` | `bash test.sh --case S13` | Atajo de costo `3` vuelve obsoleto al candidato de costo `5`; fallo de entrada inválida conserva revisión previa; suma verificada = `7`. | Personal `8eaa93b`, `55de9fb` |
 | **CS166** | **C** | Pairing Heap (*two-pass* iterativo in-place) | `add`, `peek`, `poll` | `src/g01/rolc/PairingHeapFrontier.java`, `tests/g01/rolc/RolCTests.java` | `bash test.sh --case CS166` | Reduce comparaciones frente a Binary Heap hasta 80.2% en `adversarial` (`n = 4096`) con igual costo y expansiones. | Personal `8eaa93b`, `55de9fb` |
 
-## Resumen de resultados reproducibles (sincronizados con `results/raw/*.csv`)
+## Resumen de resultados reproducibles (sincronizados con `results/` y `results/raw/`)
 
-- **Campaña principal (`results/raw/principal.csv`, comando `bash benchmark.sh --profile principal`):**
-  - En `size = 512`, `LinearFrontier` vs. `BinaryHeapFrontier`: `normal` `15245` vs. `4630` comp.; `estructurado` `170143` vs. `16244` comp.; `adversarial` `146366` vs. `12466` comp.
-  - En `size = 4096` (exploratorio), `estructurado`: `4752684` vs. `173374` comp. (reducción de 27.4x; mediana `13413 us` vs. `6871 us`).
-- **Campaña CS166 (`results/raw/cs166.csv`, comando `bash benchmark.sh --profile cs166`):**
-  - En `size = 512`, `adversarial`: `BinaryHeapFrontier` `12466` comp. vs. `PairingHeapFrontier` `2787` comp. (reducción de 77.6%).
-  - En `size = 4096`, `adversarial`: `43780` vs. `8674` comp. (reducción de 80.2%; mediana `1749 us` vs. `1754 us`).
+- **Campaña principal (`results/principal.csv` y `results/raw/principal.csv`, 18 filas, comando `bash benchmark.sh --profile principal --output results/principal.csv`):**
+  - 3 tamaños obligatorios (`32, 128, 512`) x 3 regímenes (`normal, estructurado, adversarial`) x 2 variantes (`LinearFrontier` vs. `BinaryHeapFrontier`).
+  - En `size = 512`: `normal` `15245` vs. `4630` comp.; `estructurado` `170143` vs. `16244` comp. (`10.5x` menos); `adversarial` `146366` vs. `12466` comp. (`11.7x` menos).
+- **Campaña CS166 (`results/cs166.csv` y `results/raw/cs166.csv`, 18 filas, comando `bash benchmark.sh --profile cs166 --output results/cs166.csv`):**
+  - En `size = 512`, `BinaryHeapFrontier` vs. `PairingHeapFrontier`: `estructurado` `16244` vs. `11109` comp. (`-31.6%`); `adversarial` `12466` vs. `2787` comp. (`-77.6%`).
+- **Carga externa Moving AI (repositorio integrado `results/raw/external_movingai.csv`):**
+  - En el repositorio del equipo (`maze512-1-0.map`, 512 celdas, validado con `ShortPathOracle`), las tres fronteras coinciden en costo óptimo `181` y `506` expandidos (`Linear` `1086`, `Binary` `1073`, `Pairing` `960` comparaciones).
 - **Microbenchmarks (`results/raw/microbenchmarks.csv`, `n = 4096`, comando `bash benchmark.sh --profile micro`):**
-  - `heapifyFrom_On`: `8168` comparaciones, mediana `84 us` (IQR `0 us`) frente a `incrementalAdd_Onlogn`: `40974` comparaciones, mediana `132 us` (IQR `0 us`).
-  - `ChainedHashSet_add_contains`: `9899` comparaciones, mediana `383 us` (IQR `7 us`) frente a `AvlOrderedSet_add_contains`: `96100` comparaciones, mediana `947 us` (IQR `18 us`).
-- **Casos borde (`bash test.sh --case EDGE`):** meta aislada, inicio igual a meta, empate determinista verificando ruta `tA`, ciclo positivo y puerta bloqueada sin llave (`PASS: EDGE`).
+  - `heapifyFrom_On`: `8168` comparaciones frente a `incrementalAdd_Onlogn`: `40974` comparaciones (`5.0x` menos).
+  - `ChainedHashSet_add_contains`: `9899` comparaciones frente a `AvlOrderedSet_add_contains`: `96100` comparaciones (`9.7x` menos).
+- **Entorno y casos borde:** compilado con `--release 17` (corrida local registrada en JVM `21.0.7`); tamaños exploratorios `2048, 4096` aislados en `--profile stress`; `bash test.sh --case EDGE` valida meta aislada, inicio igual a meta, empate determinista verificando ruta `tA`, ciclo positivo y puerta bloqueada sin llave (`PASS: EDGE`).

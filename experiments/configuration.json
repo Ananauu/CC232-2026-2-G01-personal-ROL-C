@@ -1,28 +1,33 @@
 {
   "project": "CC232-2026-2-G01-RolC",
-  "seed": 42,
+  "bytecode_target": "17",
   "warmup_runs": 2,
   "measured_runs": 5,
   "time_statistics": ["median_time_us", "iqr_time_us"],
   "principal_campaign": {
     "variants": ["LinearFrontier", "BinaryHeapFrontier"],
     "mandatory_sizes": [32, 128, 512],
-    "exploratory_sizes": [2048, 4096],
     "regimes": ["normal", "estructurado", "adversarial"],
-    "deterministic_count_runs": 1
+    "expected_rows": 18,
+    "output": "results/principal.csv",
+    "raw_copy": "results/raw/principal.csv"
   },
   "cs166_campaign": {
     "variants": ["BinaryHeapFrontier", "PairingHeapFrontier"],
-    "mandatory_configurations": [
-      { "size": 32, "regime": "normal" },
-      { "size": 128, "regime": "estructurado" },
-      { "size": 512, "regime": "adversarial" }
-    ],
-    "exploratory_sizes": [2048, 4096],
-    "deterministic_count_runs": 1
+    "mandatory_sizes": [32, 128, 512],
+    "regimes": ["normal", "estructurado", "adversarial"],
+    "expected_rows": 18,
+    "output": "results/cs166.csv",
+    "raw_copy": "results/raw/cs166.csv"
+  },
+  "isolated_stress_profile": {
+    "command": "bash benchmark.sh --profile stress",
+    "sizes": [2048, 4096],
+    "output": "results/raw/stress_exploratorio.csv"
   },
   "microbenchmarks": {
     "n": 4096,
+    "output": "results/raw/microbenchmarks.csv",
     "cases": [
       "heapifyFrom_On vs incrementalAdd_Onlogn",
       "ChainedHashSet_add_contains vs AvlOrderedSet_add_contains"

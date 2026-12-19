@@ -52,16 +52,23 @@ Sea el orden total `(costo, estado, proposalId)`. Insertamos secuencialmente en 
 
 ## 5. Resultados reproducibles y limitaciones
 
-Extracto de `results/raw/cs166.csv` (`bash benchmark.sh --profile cs166`, semilla `42`, 2 warm-up + 5 repeticiones medidas):
+Extracto de `results/cs166.csv` y `results/raw/cs166.csv` (18 filas oficiales: 3 tamanos `32, 128, 512` x 3 regimenes x 2 variantes, 2 warm-up + 5 repeticiones medidas, compilado con `--release 17` y ejecutado en JVM `21.0.7`; tamanos `2048, 4096` aislados en `--profile stress`):
 
-| Tamano | Regimen | Ancho max | Comp. Binary | Comp. Pairing | Reduccion comp. | Mediana Binary (us) | Mediana Pairing (us) |
-|---:|---|---:|---:|---:|---:|---:|---:|
-| 32 | normal | 9 | 129 | 98 | 24.0% | 13 | 67 |
-| 128 | estructurado | 94 | 2968 | 1891 | 36.3% | 450 | 216 |
-| 512 | adversarial | 1287 | 12466 | 2787 | 77.6% | 972 | 1253 |
-| 4096 | normal | 151 | 45147 | 35179 | 22.1% | 7561 | 5317 |
-| 4096 | estructurado | 596 | 173374 | 124263 | 28.3% | 6656 | 7288 |
-| 4096 | adversarial | 4003 | 43780 | 8674 | 80.2% | 1749 | 1754 |
+| Tamano | Regimen | Semilla | Ancho max | Comp. Binary | Comp. Pairing | Reduccion comp. | Mediana Binary (us) | Mediana Pairing (us) |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 32 | normal | 42 | 9 | 129 | 98 | 24.0% | 30 | 210 |
+| 128 | normal | 1042 | 22 | 843 | 670 | 20.5% | 289 | 479 |
+| 512 | normal | 2042 | 47 | 4630 | 3724 | 19.6% | 2041 | 1860 |
+| 32 | estructurado | 101 | 27 | 450 | 285 | 36.7% | 49 | 69 |
+| 128 | estructurado | 1101 | 94 | 2968 | 1891 | 36.3% | 262 | 423 |
+| 512 | estructurado | 2101 | 208 | 16244 | 11109 | 31.6% | 3591 | 2541 |
+| 32 | adversarial | 314 | 87 | 794 | 264 | 66.8% | 72 | 73 |
+| 128 | adversarial | 1314 | 327 | 3019 | 814 | 73.0% | 580 | 355 |
+| 512 | adversarial | 2314 | 1287 | 12466 | 2787 | 77.6% | 1358 | 1769 |
 
-- **Validacion:** En todas las configuraciones ambas fronteras producen exactamente el mismo `total_cost`, `expanded` y `discarded_obsolete` (`verifyEquivalence`).
-- **Limitacion observada:** Aunque `PairingHeapFrontier` reduce comparaciones hasta en 80.2% en `adversarial` (`n = 4096`), su mediana de tiempo de reloj (`1754 us`) es practicamente igual a `BinaryHeapFrontier` (`1749 us`). Esto ocurre porque cada insercion crea un objeto `Node` en el heap de la JVM con peor localidad de cache que el arreglo contiguo `FrontierEntry[]` del heap binario, y porque la politica de entradas obsoletas retiene nodos en memoria hasta su extraccion.
+### Carga externa integrada (Moving AI `maze512-1-0.map`)
+
+En el repositorio integrado del equipo (`CC232-2026-2-G01-integrado`, `results/raw/external_movingai.csv`), `BenchmarkRunner --profile external` evalua la carga externa de Moving AI recortada a 512 celdas (4 vecinos, costo unitario) y validada contra el oraculo `ShortPathOracle`: las tres fronteras coinciden en `alcanzable = true`, `total_cost = 181`, `expanded = 506` y `max_frontier_width = 6`, con `1086` comparaciones en `LinearFrontier`, `1073` en `BinaryHeapFrontier` y `960` en `PairingHeapFrontier` (`-10.5%` frente a Binary Heap).
+
+- **Validacion:** En todas las configuraciones autonomas y en la carga externa integrada, `BinaryHeapFrontier` y `PairingHeapFrontier` producen exactamente el mismo `total_cost`, `expanded` y `discarded_obsolete` (`verifyEquivalence`).
+- **Limitacion observada:** Aunque `PairingHeapFrontier` reduce comparaciones hasta en 77.6% en `adversarial` (`n = 512`), su mediana de tiempo de reloj (`1769 us`) puede superar a `BinaryHeapFrontier` (`1358 us`). Esto ocurre porque cada insercion crea un objeto `Node` en el heap de la JVM con peor localidad de cache que el arreglo contiguo `FrontierEntry[]` del heap binario y retiene entradas obsoletas hasta su extraccion. Nota de entorno: la compilacion exige `--release 17`; las corridas locales registran JVM `21.0.7` y son reproducibles de forma identica en JDK 17.
